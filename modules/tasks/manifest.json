@@ -1,0 +1,23 @@
+{
+  "id": "tasks",
+  "name": "Трекер задач",
+  "description": "Личные и рабочие задачи, сроки и напоминания.",
+  "icon": "app",
+  "version": "1.0.0",
+  "core": "^1.0.0",
+  "enabledByDefault": false,
+  "requires": {},
+  "optional": {},
+  "routes": ["board", "preferences"],
+  "extensions": [
+    {"id":"tasks","kind":"menu","label":"Задачи","icon":"app","route":"board"},
+    {"id":"today","kind":"widget","label":"Задачи на сегодня","icon":"app","route":"board"},
+    {"id":"overdue","kind":"widget","label":"Просроченные задачи","icon":"app","route":"board"},
+    {"id":"upcoming","kind":"widget","label":"Предстоящие задачи","icon":"app","route":"board"},
+    {"id":"quick-add","kind":"widget","label":"Быстрое создание задачи","icon":"app","route":"board"},
+    {"id":"statistics","kind":"widget","label":"Выполнение задач","icon":"app","route":"board"},
+    {"id":"find-tasks","kind":"search","label":"Задачи","icon":"app","route":"board"},
+    {"id":"new-task","kind":"action","label":"Новая задача","icon":"app","route":"board"},
+    {"id":"task-settings","kind":"settings","label":"Настройки задач","icon":"settings","route":"preferences"}
+  ]
+}

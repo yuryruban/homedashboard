@@ -1,0 +1,81 @@
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+x-backend-env: &backend-env
+  NODE_ENV: production
+  BIND_HOST: 0.0.0.0
+  PORT: "3000"
+  APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN}
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+  DASHBOARD_PASSWORD_HASH: ${DASHBOARD_PASSWORD_HASH:?Set DASHBOARD_PASSWORD_HASH}
+  SESSION_HOURS: ${SESSION_HOURS:-24}
+  LOGIN_LIMIT: ${LOGIN_LIMIT:-6}
+  TRUST_LOCAL_PROXY: "1"
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dashboard}
+      POSTGRES_USER: ${POSTGRES_USER:-dashboard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    logging: *logs
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    restart: unless-stopped
+    environment: *backend-env
+    networks: [web, data]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:80"]
+    networks: [web]
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging: *logs
+  migrate:
+    profiles: [ops]
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: migration
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+    logging: *logs
+networks:
+  web: {}
+  data:
+    internal: true
+volumes:
+  data:

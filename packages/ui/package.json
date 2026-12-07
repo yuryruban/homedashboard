@@ -1,0 +1,1 @@
+{"name":"@dashboard/ui","private":true,"peerDependencies":{"antd":"^6.0.0","@ant-design/icons":"^6.0.0","react":"^19.2.0","react-dom":"^19.2.0"},"devDependencies":{"@types/react":"^19.2.0"}}

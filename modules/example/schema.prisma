@@ -1,0 +1,16 @@
+model ExampleNote {
+  id String @id @default(uuid())
+  title String
+  body String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([updatedAt])
+  @@map("example_note")
+}
+
+model ExampleChange {
+  id String @id
+  noteId String
+  operation String
+  @@map("example_change")
+}

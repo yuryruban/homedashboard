@@ -1,0 +1,77 @@
+model TasksWriteLock {
+  id Int @id
+
+  @@map("tasks_write_lock")
+}
+
+model TasksItem {
+  id            String   @id @default(uuid()) @db.Uuid
+  title         String
+  description   String   @default("")
+  statusId      String
+  priority      Int      @default(0)
+  listId        String?  @db.Uuid
+  tagIds        String[] @db.Uuid
+  startAt       DateTime? @db.Timestamptz(3)
+  dueAt         DateTime? @db.Timestamptz(3)
+  duration      Int?
+  parentId      String?  @db.Uuid
+  parent        TasksItem? @relation("TasksSubtasks", fields: [parentId], references: [id], onDelete: SetNull)
+  children      TasksItem[] @relation("TasksSubtasks")
+  details       Json
+  recurrenceAnchorAt DateTime? @db.Timestamptz(3)
+  occurrenceAt  DateTime? @db.Timestamptz(3)
+  nextAt        DateTime? @db.Timestamptz(3)
+  predecessorId String?  @unique @db.Uuid
+  successorId   String?  @db.Uuid
+  position      Int
+  revision      Int      @default(1)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  completedAt   DateTime? @db.Timestamptz(3)
+  archivedAt    DateTime? @db.Timestamptz(3)
+  deliveries    TasksReminder[]
+  attachments   TasksAttachment[]
+
+  @@index([position])
+  @@index([statusId, archivedAt])
+  @@index([listId, archivedAt])
+  @@index([tagIds], type: Gin)
+  @@index([startAt])
+  @@index([dueAt])
+  @@index([completedAt])
+  @@index([nextAt])
+  @@index([parentId])
+  @@map("tasks_item")
+}
+
+model TasksReminder {
+  id          String    @id @default(uuid()) @db.Uuid
+  taskId      String    @db.Uuid
+  task        TasksItem @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  ruleId      String    @db.Uuid
+  dueAt       DateTime  @db.Timestamptz(3)
+  deliveredAt DateTime? @db.Timestamptz(3)
+  readAt      DateTime? @db.Timestamptz(3)
+
+  @@unique([taskId, ruleId, dueAt])
+  @@index([deliveredAt, dueAt])
+  @@index([readAt, deliveredAt])
+  @@map("tasks_reminder")
+}
+
+model TasksAttachment {
+  id        String    @id @default(uuid()) @db.Uuid
+  taskId    String    @db.Uuid
+  task      TasksItem @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  name      String
+  mime      String
+  size      Int
+  content   Bytes
+  complete  Boolean   @default(false)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([taskId, complete])
+  @@index([complete, updatedAt])
+  @@map("tasks_attachment")
+}

@@ -1,0 +1,60 @@
+model Session {
+  id String @id
+  csrf String
+  expiresAt DateTime
+  @@index([expiresAt])
+  @@map("core_session")
+}
+
+model LoginWindow {
+  id String @id
+  attempts Int
+  expiresAt DateTime
+  @@index([expiresAt])
+  @@map("core_login_window")
+}
+
+model ModuleState {
+  id String @id
+  enabled Boolean
+  @@map("core_module")
+}
+
+model Preference {
+  id String @id
+  value Json
+  revision Int @default(1)
+  @@map("core_preference")
+}
+
+model JournalEntry {
+  id Int @id @default(autoincrement())
+  action String
+  subject String
+  createdAt DateTime @default(now())
+  @@map("core_journal")
+}
+
+model OutboxMessage {
+  id String @id @default(uuid())
+  name String
+  version Int
+  owner String
+  payload Json
+  createdAt DateTime @default(now())
+  deliveries OutboxDelivery[]
+  @@index([createdAt])
+  @@map("core_outbox")
+}
+
+model OutboxDelivery {
+  eventId String
+  subscriber String
+  done Boolean @default(false)
+  attempts Int @default(0)
+  nextAt DateTime @default(now())
+  event OutboxMessage @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  @@index([subscriber, done, nextAt])
+  @@id([eventId, subscriber])
+  @@map("core_delivery")
+}

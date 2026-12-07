@@ -1,0 +1,16 @@
+{
+  "id": "__MODULE_ID__",
+  "name": "__MODULE_ID__",
+  "description": "Функциональный модуль __MODULE_ID__.",
+  "version": "1.0.0",
+  "core": "^1.0.0",
+  "icon": "app",
+  "enabledByDefault": false,
+  "requires": {},
+  "optional": {},
+  "routes": ["overview"],
+  "extensions": [
+    {"id":"overview","kind":"menu","label":"__MODULE_ID__","icon":"app","route":"overview"},
+    {"id":"summary","kind":"widget","label":"__MODULE_ID__","icon":"app","route":"overview"}
+  ]
+}

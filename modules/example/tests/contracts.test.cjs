@@ -1,0 +1,10 @@
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const { noteInput, noteChanged, noteSettings, notesService } = require('../../../apps/backend/dist/modules/example/contracts')
+test('example public contracts validate and version their inputs', () => {
+  assert.deepEqual(noteInput.parse({ title: '  Demo ', body: ' ' }), { title: 'Demo', body: '' })
+  assert.equal(noteInput.safeParse({ title: ' ', body: '' }).success, false)
+  assert.equal(noteChanged.payload.safeParse({ id: 'invalid', operation: 'deleted' }).success, false)
+  assert.equal(noteSettings.safeParse({ recentLimit: 11 }).success, false)
+  assert.deepEqual(notesService, { key: 'example.notes', version: 1 })
+})

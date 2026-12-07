@@ -1,0 +1,10 @@
+{
+  "compilerOptions":{
+    "rewriteRelativeImportExtensions":true,
+    "target":"ES2022","lib":["ES2022","DOM","DOM.Iterable"],"module":"ESNext",
+    "moduleResolution":"Bundler","jsx":"react-jsx","strict":true,"noEmit":true,
+    "skipLibCheck":true,"types":["vite/client"],"baseUrl":"../..",
+    "paths":{"antd":["apps/frontend/node_modules/antd"],"@ant-design/icons":["apps/frontend/node_modules/@ant-design/icons"],"react":["apps/frontend/node_modules/@types/react"],"react/*":["apps/frontend/node_modules/@types/react/*"],"react-router-dom":["apps/frontend/node_modules/react-router-dom"],"@tanstack/react-query":["apps/frontend/node_modules/@tanstack/react-query"]}
+  },
+  "include":["src","../../packages/ui","../../core/generated/frontend.ts","../../modules/*/frontend"]
+}

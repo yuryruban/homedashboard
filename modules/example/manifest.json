@@ -1,0 +1,19 @@
+{
+  "id": "example",
+  "name": "Заметки",
+  "description": "Личные заметки и быстрые наброски.",
+  "version": "1.0.0",
+  "core": "^1.0.0",
+  "icon": "notes",
+  "enabledByDefault": true,
+  "requires": {},
+  "optional": {},
+  "routes": ["notes", "preferences"],
+  "extensions": [
+    {"id":"notes","kind":"menu","label":"Заметки","icon":"notes","route":"notes"},
+    {"id":"recent","kind":"widget","label":"Последние заметки","icon":"notes","route":"notes"},
+    {"id":"find-notes","kind":"search","label":"Заметки","icon":"notes","route":"notes"},
+    {"id":"new-note","kind":"action","label":"Новая заметка","icon":"notes","route":"notes"},
+    {"id":"note-settings","kind":"settings","label":"Настройки заметок","icon":"notes","route":"preferences"}
+  ]
+}

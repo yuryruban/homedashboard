@@ -1,0 +1,12 @@
+node_modules/
+.pnpm-store/
+dist/
+.env
+.env.*
+!.env.example
+backups/
+database/generated/
+database/schema.prisma
+core/generated/*.ts
+*.tsbuildinfo
+.DS_Store

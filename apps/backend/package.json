@@ -1,0 +1,1 @@
+{"name":"@dashboard/backend","private":true,"scripts":{"build":"tsc -p . && mkdir -p dist/packages/sdk && cp ../../packages/sdk/password.cjs dist/packages/sdk/","start":"node dist/apps/backend/src/main.js","dev":"node --watch dist/apps/backend/src/main.js"}}

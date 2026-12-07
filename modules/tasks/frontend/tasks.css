@@ -1,0 +1,318 @@
+.tasks-layout {
+  display: grid;
+  grid-template-columns: minmax(140px, 174px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.tasks-nav {
+  padding: 8px;
+  background: var(--tasks-panel);
+  border: 1px solid var(--tasks-border);
+  border-radius: 10px;
+}
+.tasks-view-nav, .tasks-list-nav {
+  display: grid;
+  gap: 4px;
+}
+.tasks-list-nav:not(:empty) {
+  border-top: 1px solid var(--tasks-border);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.tasks-nav .ant-btn {
+  width: 100%;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.tasks-nav .ant-btn > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tasks-list-link {
+  padding: 7px 8px;
+  display: inline-block;
+}
+
+.tasks-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+.tasks-search {
+  flex: 1 1 180px;
+  min-width: 130px;
+}
+.tasks-toolbar .ant-select {
+  min-width: 130px;
+}
+.tasks-inline-fields {
+  display: grid;
+  gap: 7px;
+  width: min(260px, 78vw);
+}
+.tasks-inline-fields label, .tasks-fields > label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tasks-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px;
+  padding: 9px 10px 9px 6px;
+  color: var(--tasks-text);
+}
+.tasks-list-card .tasks-row + .tasks-row {
+  border-top: 1px solid var(--tasks-border);
+}
+.tasks-row:hover {
+  background: var(--tasks-surface);
+}
+.tasks-row-main {
+  min-width: 0;
+  align-self: center;
+}
+.tasks-title-button {
+  display: block;
+  text-align: left;
+  padding: 2px 0;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.tasks-title-button:hover {
+  text-decoration: underline;
+}
+.tasks-row-closed .tasks-title-button {
+  text-decoration: line-through;
+}
+.tasks-meta {
+  font-size: 12px;
+}
+.tasks-meta .ant-tag {
+  margin-inline-end: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.tasks-date {
+  white-space: nowrap;
+}
+.tasks-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+}
+.tasks-complete {
+  margin-top: 2px;
+}
+.tasks-drag-handle {
+  color: inherit;
+  opacity: .65;
+  touch-action: none;
+  padding: 0 4px;
+  height: 30px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  cursor: grab;
+}
+.tasks-drag-handle:active { cursor: grabbing; }
+.tasks-drag-handle > * { pointer-events: none; }
+.tasks-drop-active {
+  outline: 2px solid var(--tasks-accent);
+  outline-offset: -2px;
+  border-radius: 6px;
+  background: var(--tasks-accent-bg);
+}
+.tasks-drag-ghost {
+  position: fixed;
+  color: var(--tasks-text);
+  background: var(--tasks-panel);
+  border: 1px solid var(--tasks-accent);
+  border-radius: 6px;
+  box-shadow: var(--tasks-shadow);
+  padding: 6px 10px;
+  max-width: min(36vw, 300px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  z-index: 1120;
+  pointer-events: none;
+}
+
+.tasks-kanban {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(225px, 30%);
+  gap: 10px;
+  align-items: start;
+  overflow-x: auto;
+  padding: 2px 2px 12px;
+}
+.tasks-kanban-column {
+  border: 1px solid var(--tasks-border);
+  border-radius: 10px;
+  background: var(--tasks-surface);
+  min-width: 0;
+  min-height: 150px;
+}
+.tasks-column-head {
+  padding: 6px 9px;
+  min-height: 36px;
+}
+.tasks-column-head .ant-btn { margin-inline-start: auto; }
+.tasks-column-items {
+  padding: 0 5px 8px;
+}
+.tasks-column-items .tasks-row {
+  background: var(--tasks-panel);
+  border: 1px solid var(--tasks-border);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  padding: 7px 5px 7px 2px;
+  gap: 3px;
+}
+.tasks-column-items .tasks-row-actions .tasks-status-button > span:last-child:not(.tasks-dot) { display: none; }
+.tasks-column-empty {
+  display: block;
+  padding: 12px;
+}
+
+.tasks-calendar-toolbar { padding: 10px; }
+.tasks-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--tasks-border);
+}
+.tasks-calendar-weekday {
+  color: var(--tasks-muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--tasks-border);
+}
+.tasks-day {
+  min-width: 0;
+  min-height: 104px;
+  border-inline-end: 1px solid var(--tasks-border);
+  border-bottom: 1px solid var(--tasks-border);
+  padding: 3px;
+}
+.tasks-day:nth-child(7n) { border-inline-end: 0; }
+.tasks-day-other:not(.tasks-day-selected) { background: var(--tasks-surface); }
+.tasks-day-other .ant-btn { color: var(--tasks-muted); }
+.tasks-day-selected { background: var(--tasks-accent-bg); }
+.tasks-calendar-task {
+  margin-top: 3px;
+  min-width: 0;
+  background: var(--tasks-surface);
+  border-radius: 4px;
+}
+.tasks-calendar-task .tasks-title-button {
+  flex: 1;
+  min-width: 0;
+  padding-inline-end: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.tasks-calendar-task .tasks-drag-handle { height: 20px; padding: 0 1px; }
+.tasks-day-count {
+  color: var(--tasks-accent);
+  padding-inline: 7px;
+  font-size: 11px;
+}
+
+.tasks-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.tasks-fields .ant-form-item { margin-bottom: 4px; }
+.tasks-fields .ant-select, .tasks-fields .ant-input-number { width: 100%; }
+.tasks-form-grow { flex: 1 1 0; min-width: 0; }
+.tasks-form-grow .ant-input-number { width: 100%; }
+.tasks-editor-sections, .tasks-preview { margin-block: 12px; }
+.tasks-related, .tasks-file-name {
+  display: inline-flex;
+  max-width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+  overflow: hidden;
+}
+.tasks-related > span, .tasks-file-name > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tasks-editor-footer { margin-top: 12px; }
+.tasks-settings-actions { margin-top: 14px; }
+.tasks-settings-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tasks-taxonomy-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.tasks-taxonomy-row input[type="color"] {
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+}
+.tasks-reminder-popover { width: min(320px, 78vw); max-height: 55dvh; overflow: auto; }
+.tasks-markdown { overflow-wrap: anywhere; }
+.tasks-markdown pre { overflow: auto; }
+.tasks-markdown blockquote { margin-inline: 0; padding-inline-start: 12px; border-inline-start: 2px solid currentColor; }
+
+@media (max-width: 900px) {
+  .tasks-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tasks-nav { padding: 6px; }
+  .tasks-view-nav, .tasks-list-nav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .tasks-view-nav > *, .tasks-list-nav > * { flex: 0 0 auto; }
+  .tasks-nav .ant-btn { width: auto; max-width: 210px; }
+  .tasks-list-nav:not(:empty) { margin-top: 5px; padding-top: 5px; }
+}
+
+@media (max-width: 767px) {
+  .tasks-kanban { grid-auto-columns: minmax(210px, 76%); }
+  .tasks-row { padding-inline: 2px 4px; gap: 4px; }
+  .tasks-row-actions .tasks-status-button > span:last-child:not(.tasks-dot) { display: none; }
+  .tasks-row-actions .ant-btn, .tasks-drag-handle { min-height: 34px; min-width: 27px; }
+  .tasks-complete { min-height: 32px; min-width: 32px; padding: 0; }
+  .tasks-day { min-height: 51px; padding: 2px; }
+  .tasks-calendar-grid .ant-btn { min-width: 26px; }
+  .tasks-fields { gap: 8px; }
+  .tasks-taxonomy-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .tasks-taxonomy-row > .ant-input { grid-column: 1 / -1; }
+  .tasks-drawer .ant-drawer-body { padding-inline: 14px; }
+}
+
+@media (max-width: 430px) {
+  .tasks-fields { grid-template-columns: minmax(0, 1fr); }
+  .tasks-form-row { flex-wrap: wrap; }
+  .tasks-form-row .tasks-form-grow { flex-basis: 100px; }
+}

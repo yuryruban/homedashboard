@@ -1,0 +1,5 @@
+model __MODEL__Item {
+  id String @id @default(uuid())
+  title String
+  @@map("__TABLE___item")
+}

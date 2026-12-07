@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+.pnpm-store
+.git
+.env*
+backups
+database/generated
+database/schema.prisma
+core/generated/*.ts

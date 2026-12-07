@@ -1,0 +1,41 @@
+{
+  "name": "personal-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {"node": ">=24.15 <25"},
+  "scripts": {
+    "prepare:code": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/assemble.mjs && prisma generate",
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm prepare:code && pnpm --filter @dashboard/backend build && pnpm --filter @dashboard/frontend build",
+    "check": "pnpm prepare:code && tsc -p apps/backend --noEmit && tsc -p apps/frontend",
+    "test": "pnpm build && node --test tests/*.test.cjs modules/*/tests/*.test.cjs",
+    "test:integration": "node --test tests/integration.cjs",
+    "db:migrate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/assemble.mjs && prisma migrate deploy",
+    "db:migration:create": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/assemble.mjs && prisma migrate dev --create-only",
+    "module:create": "node scripts/create-module.mjs",
+    "auth:hash": "node scripts/hash-password.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/swagger": "^11.2.0",
+    "@prisma/client": "^7.4.0",
+    "@prisma/adapter-pg": "^7.4.0",
+    "dotenv": "^17.0.0",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "semver": "^7.7.2",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.0",
+    "@types/semver": "^7.7.0",
+    "prisma": "^7.4.0",
+    "typescript": "~5.9.3"
+  }
+}
