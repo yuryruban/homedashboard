@@ -1,0 +1,77 @@
+.learning-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 12px;
+}
+.learning-decks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.learning-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.learning-card-list {
+  display: grid;
+  gap: 8px;
+}
+.learning-card-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.learning-card-row[data-drop="true"] {
+  outline: 2px solid;
+  border-radius: 8px;
+}
+.learning-handle { touch-action: none; cursor: grab; }
+.learning-handle .ant-btn-icon { pointer-events: none; }
+.learning-study {
+  width: min(100%, 720px);
+  margin-inline: auto;
+}
+.learning-flash.ant-btn {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  height: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 24px;
+  touch-action: pan-y;
+  font-size: clamp(18px, 4vw, 26px);
+}
+.learning-choice.ant-btn {
+  height: auto;
+  min-height: 44px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.learning-keyboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(34px, 1fr));
+  gap: 4px;
+}
+.learning-keyboard .ant-btn { min-height: 36px; padding-inline: 2px; }
+.learning-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(235px, 1fr));
+  gap: 12px;
+  overflow-x: auto;
+  padding-block-end: 12px;
+  align-items: start;
+}
+.learning-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.learning-chart-row {
+  display: grid;
+  grid-template-columns: 60px 1fr 36px;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 575px) {
+  .learning-card-row { grid-template-columns: auto minmax(0, 1fr); }
+  .learning-card-row .learning-card-actions { grid-column: 2; }
+}

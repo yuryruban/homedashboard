@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const { completed, deckSettings, defaults, studyInput, timeZone } = require('../../../apps/backend/dist/modules/learning/contracts')
+
+test('Learning validates settings, study targets, time zones and the completion event', () => {
+  assert.deepEqual(deckSettings.parse(defaults), defaults)
+  assert.equal(deckSettings.safeParse({ ...defaults, flashLimit: 0 }).success, false)
+  for (const keyboard of ['en', 'ru', 'hy']) assert.equal(deckSettings.safeParse({ ...defaults, keyboard }).success, true)
+  assert.equal(timeZone.safeParse('Asia/Yerevan').success, true)
+  assert.equal(timeZone.safeParse('Mars/Olympus').success, false)
+  assert.equal(studyInput.safeParse({ mode: 'memory', target: { kind: 'stage', stage: 8 } }).success, false)
+  assert.equal(completed.name, 'learning.session.completed')
+  assert.equal(completed.version, 1)
+  assert.equal(completed.payload.safeParse({ cardCount: 0 }).success, false)
+})

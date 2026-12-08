@@ -1,0 +1,16 @@
+{
+  "id": "learning",
+  "name": "Обучение",
+  "description": "Карточки, упражнения и интервальное повторение.",
+  "version": "1.0.0",
+  "core": "^1.0.0",
+  "icon": "app",
+  "enabledByDefault": true,
+  "requires": {},
+  "optional": {},
+  "routes": ["decks", "study", "statistics", "history"],
+  "extensions": [
+    {"id":"decks","kind":"menu","label":"Обучение","icon":"app","route":"decks"},
+    {"id":"study-today","kind":"action","label":"Учить сегодня","icon":"app","route":"decks"}
+  ]
+}
