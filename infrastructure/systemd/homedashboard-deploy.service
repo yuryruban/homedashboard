@@ -1,0 +1,14 @@
+[Unit]
+Description=Deploy HomeDashBoard after successful GitHub CI
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homedashboard/auto-deploy.env
+StateDirectory=homedashboard-deploy
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/bin/bash /usr/local/sbin/homedashboard-auto-deploy
+TimeoutStartSec=30min

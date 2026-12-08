@@ -1,0 +1,10 @@
+[Unit]
+Description=Check HomeDashBoard main for a successful GitHub build
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=2min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
