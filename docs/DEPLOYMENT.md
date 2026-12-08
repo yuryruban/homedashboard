@@ -20,6 +20,24 @@ curl --fail https://dashboard.example.com/api/health
 
 Подготовьте проверенный релиз, сохраните текущую версию исходников и конфигурации, проверьте план SQL и место на диске. Запустите `./infrastructure/scripts/update.sh` из корня. После сборки скрипт останавливает работающий Backend, создаёт backup и применяет миграции. Для существующей установки backup создаётся и при уже остановленном Backend. Запускайте операции последовательно. При ошибке миграции скрипт оставляет Backend остановленным. Проверьте журнал `docker compose logs` и состояние миграции. Перед откатом к коду, несовместимому с новой схемой, восстановите совместимый backup. При успехе проверьте `docker compose ps`, HTTPS health и вход.
 
+## Автоматическое обновление из GitHub
+
+GitHub Actions проверяет pull request в `main` и каждый push в `main`. Проверки включают типизацию, сборку, модульные тесты, миграции на отдельной PostgreSQL и интеграционный тест API.
+
+На сервере таймер `homedashboard-deploy.timer` проверяет вершину `main` каждые две минуты после завершения предыдущей проверки. Сервис выполняет обновление только после успешного запуска `ci.yml` для того же SHA в `main`. Репозиторий и статус CI читаются по HTTPS из публичного GitHub без токена. Сервис требует чистую ветку `main` на сервере и применяет только fast-forward.
+
+Для установки в `/var/www/homedashboard` скопируйте проверенный `infrastructure/scripts/auto-deploy.sh` в `/usr/local/sbin/homedashboard-auto-deploy`, а два файла из `infrastructure/systemd/` — в `/etc/systemd/system/`. Храните параметры сервера в `/etc/homedashboard/auto-deploy.env`:
+
+```ini
+DASHBOARD_GITHUB_REPOSITORY=yuryruban/homedashboard
+DASHBOARD_PUBLIC_URL=https://task-backend.id8.ru
+DASHBOARD_COMPOSE_OVERRIDE=/etc/homedashboard/compose.yml
+```
+
+На этом сервере `/etc/homedashboard/compose.yml` заменяет список портов Frontend на `127.0.0.1:18080:80` через `ports: !override` (Compose 2.24.4+). Примените конфигурацию командами `systemctl daemon-reload` и `systemctl enable --now homedashboard-deploy.timer`. Журнал доступен через `journalctl -u homedashboard-deploy.service`, последний развёрнутый SHA — в `/var/lib/homedashboard-deploy/deployed`.
+
+Если обновление завершилось ошибкой, сервис сохраняет SHA в `/var/lib/homedashboard-deploy/failed` и пропускает его в следующих циклах. Разберите сбой и состояние БД по процедуре выше. После исправления удалите файл `failed` для повтора того же SHA и запустите `systemctl start homedashboard-deploy.service`. При изменении самого скрипта или unit-файлов обновите их установленные копии.
+
 ## Резервное копирование и восстановление
 
 ```bash
