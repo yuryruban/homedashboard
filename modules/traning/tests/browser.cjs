@@ -1,0 +1,160 @@
+const assert = require('node:assert/strict')
+const { test } = require('node:test')
+const { chromium } = require(process.env.PLAYWRIGHT_PATH ?? 'playwright-core')
+
+test('mobile workout journal and desktop light/dark screens', async () => {
+  const base = process.env.TEST_BASE_URL
+  assert.ok(base && process.env.TEST_PASSWORD, 'Run against the isolated web app')
+  const browser = await chromium.launch({ executablePath: process.env.TEST_CHROME, headless: true, args: ['--no-sandbox'] })
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'Asia/Yerevan' })
+  const page = await context.newPage()
+  page.setDefaultTimeout(12_000)
+  const failures = []
+  page.on('pageerror', error => failures.push(error.message))
+  const stamp = String(Date.now()).slice(-6)
+  const workoutName = 'Мобильная тренировка ' + stamp
+  const templateName = 'Шаблон ' + stamp
+  const open = route => page.goto(base + '/modules/traning/' + route)
+  const click = label => page.getByRole('button', { name: label, exact: true }).first().click()
+  async function select(name, label) {
+    const control = page.getByRole('combobox', { name, exact: true }).last()
+    await control.click()
+    await control.fill(label)
+    await page.getByText(label, { exact: true }).last().click()
+  }
+  async function noOverflow() {
+    const geometry = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }))
+    assert.ok(geometry.content <= geometry.viewport + 1 && geometry.viewport <= page.viewportSize().width + 1, JSON.stringify(geometry))
+  }
+  try {
+    await page.goto(base)
+    await page.getByLabel('Пароль', { exact: true }).fill(process.env.TEST_PASSWORD)
+    await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/api/system/catalog') && response.ok()),
+      page.locator('button.login-submit').click(),
+    ])
+    const session = await (await context.request.get(base + '/api/auth/session')).json()
+    const headers = { Origin: base, 'X-CSRF-Token': session.csrf }
+    assert.equal((await context.request.put(base + '/api/system/modules/traning', { headers, data: { enabled: true } })).ok(), true)
+    const initialAppearance = await (await context.request.get(base + '/api/system/preferences/appearance')).json()
+    assert.equal((await context.request.put(base + '/api/system/preferences/appearance', { headers,
+      data: { revision: initialAppearance.revision, value: { theme: 'light' } } })).ok(), true)
+    await open('exercises')
+    await page.getByRole('searchbox', { name: 'Поиск упражнений' }).count().then(async count => {
+      if (count) await page.getByRole('searchbox', { name: 'Поиск упражнений' }).fill('Отжимания')
+      else await page.getByLabel('Поиск упражнений').fill('Отжимания')
+    })
+    await click('Отжимания')
+    await page.getByText('Распространённые ошибки', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('img', { name: 'Отжимания' }).evaluate(image => image.complete && image.naturalWidth > 0), true)
+    await click('Воспроизвести видео')
+    assert.match(await page.locator('iframe.traning-video').getAttribute('src'), /^https:\/\/www\.youtube-nocookie\.com\/embed\//)
+    await page.keyboard.press('Escape')
+    await open('templates')
+    await click('Новый шаблон')
+    await page.getByRole('textbox', { name: 'Название шаблона' }).fill(templateName)
+    await click('Добавить упражнения')
+    await click('Добавить Отжимания')
+    await click('Сохранить')
+    await page.getByText(templateName, { exact: true }).waitFor()
+    await open('calendar')
+    await noOverflow()
+    await click('Запланировать')
+    await select('Создать на основе шаблона', templateName)
+    await page.getByRole('textbox', { name: 'Название тренировки' }).fill(workoutName)
+    const clock = new Date(Date.now() + 60 * 60_000)
+    const start = typeof Intl !== 'undefined' && new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Yerevan',
+      dateStyle: 'short', timeStyle: 'short' }).format(clock).replace(' ', 'T')
+    await page.locator('input[type=datetime-local]').first().fill(start)
+    await click('Сохранить')
+    const plannerResult = await context.request.get(base + '/api/modules/traning/workouts')
+    let row = (await plannerResult.json()).find(row => row.name === workoutName)
+    if (!row) {
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+      row = (await (await context.request.get(base + '/api/modules/traning/workouts')).json()).find(row => row.name === workoutName)
+    }
+    assert.ok(row)
+    await open('calendar')
+    const upcoming = page.getByRole('button', { name: new RegExp(workoutName) })
+    await upcoming.first().click()
+    await click('Начать')
+    await page.getByRole('heading', { name: workoutName }).waitFor()
+    await noOverflow()
+    await page.screenshot({ path: process.env.TEST_SHOTS + '/mobile-light.png', fullPage: true })
+    await click('3 × 8')
+    await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/api/modules/traning/workouts') && response.request().method() === 'PUT' && response.ok()),
+      page.getByRole('textbox', { name: 'Комментарий к результату' }).first().fill('До потери соединения'),
+    ])
+    await context.setOffline(true)
+    await page.getByRole('textbox', { name: 'Комментарий к результату' }).first().fill('Сохранено без сети')
+    await context.setOffline(false)
+    await page.reload()
+    await page.getByRole('heading', { name: workoutName }).waitFor()
+    assert.equal(await page.getByRole('textbox', { name: 'Комментарий к результату' }).first().inputValue(), 'Сохранено без сети')
+    await click('Добавить упражнения')
+    await click('Сбросить')
+    await page.getByLabel('Поиск упражнений', { exact: true }).fill('планка')
+    await click('Добавить Планка')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await page.locator('.traning-live').getByRole('button', { name: 'Планка', exact: true }).waitFor()
+    await page.getByRole('checkbox', { name: 'Выполнено', exact: true }).first().click()
+    await page.getByText('Выполнено · Результат', { exact: true }).waitFor()
+    await click('Завершить')
+    await page.locator('.ant-popconfirm-buttons .ant-btn-primary').click()
+    await page.getByText('Итоги тренировки', { exact: true }).waitFor()
+    await page.getByText('Сохранено', { exact: true }).waitFor()
+    await open('progress')
+    await page.getByText('Силовые тренировки', { exact: true }).waitFor()
+    await noOverflow()
+    const finished = await (await context.request.get(base + '/api/modules/traning/workouts/' + row.id)).json()
+    const laterStart = new Date(Date.parse(finished.startsAt) + 3600_000).toISOString()
+    const laterEnd = new Date(Date.parse(finished.endsAt) + 3600_000).toISOString()
+    const laterResponse = await context.request.put(base + '/api/modules/traning/workouts', { headers, data: {
+      ...finished, id: crypto.randomUUID(), revision: 0, name: 'Повтор · ' + stamp,
+      startsAt: laterStart, endsAt: laterEnd, status: 'active', elapsed: 0, finishedAt: undefined, results: [],
+    } })
+    assert.equal(laterResponse.ok(), true)
+    const later = (await laterResponse.json()).workout
+    await open('calendar?workout=' + later.id)
+    await page.getByText('Прошлый результат', { exact: false }).first().waitFor()
+    await click('Как в прошлый раз')
+    await page.getByRole('spinbutton', { name: 'Отдых, с', exact: true }).first().fill('1')
+    await click('Таймер отдыха')
+    await page.getByText('Отдых окончен', { exact: true }).waitFor()
+    await page.getByText('Сохранено', { exact: true }).waitFor()
+    const reused = await (await context.request.get(base + '/api/modules/traning/workouts/' + later.id)).json()
+    assert.deepEqual(reused.results.find(result => result.sets.length).sets.map(set => set.reps), [8, 8, 8])
+    await open('measurements')
+    await click('Добавить измерение')
+    await noOverflow()
+    const measureDay = new Date(Date.UTC(2025, 0, Number(stamp) % 365 + 1)).toISOString().slice(0, 10)
+    await page.getByLabel('Дата измерения', { exact: true }).fill(measureDay)
+    await page.getByRole('spinbutton', { name: 'Вес, кг', exact: true }).fill('79')
+    await page.getByRole('spinbutton', { name: 'Рост, см', exact: true }).fill('179')
+    await click('Сохранить')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    const measured = (await (await context.request.get(base + '/api/modules/traning/measurements')).json()).find(row => row.day === measureDay)
+    assert.equal(measured.calculated.bmi, 24.7)
+    await page.getByText('Формулы и параметры', { exact: true }).waitFor()
+    const appearance = await (await context.request.get(base + '/api/system/preferences/appearance')).json()
+    assert.equal((await context.request.put(base + '/api/system/preferences/appearance', { headers,
+      data: { revision: appearance.revision, value: { theme: 'dark' } } })).ok(), true)
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await open('calendar')
+    await page.getByRole('navigation', { name: 'Разделы тренировок' }).waitFor()
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.traning .ant-card')).backgroundColor === 'rgb(25, 35, 49)')
+    await noOverflow()
+    await page.screenshot({ path: process.env.TEST_SHOTS + '/desktop-dark.png', fullPage: true })
+    await open('template-builder')
+    await page.locator('.traning-workspace-toolbar').waitFor()
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.traning-workspace-toolbar')).backgroundColor === 'rgb(25, 35, 49)')
+    await noOverflow()
+    assert.deepEqual(failures, [])
+  } catch (error) {
+    error.message += '\nAlerts: ' + (await page.locator('.ant-alert').allTextContents()).join(' / ')
+    error.message += '\nJournal: ' + (await page.locator('.traning-toolbar').allTextContents()).join(' / ')
+    if (process.env.TEST_SHOTS) await page.screenshot({ path: process.env.TEST_SHOTS + '/browser-failure.png', fullPage: true }).catch(() => {})
+    throw error
+  } finally { await browser.close() }
+})

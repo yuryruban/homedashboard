@@ -1,0 +1,95 @@
+.exercise-library { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.exercise-library > * { min-width: 0; }
+.exercise-library .ant-tabs-nav { margin-bottom: 0; }
+.exercise-library-toolbar { position: sticky; top: 64px; z-index: 3; padding: 8px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--lib-bg); }
+.exercise-library-toolbar > .ant-input-search { flex: 1 1 240px; min-width: 0; }
+.exercise-library-toolbar input::placeholder { color: var(--lib-muted); }
+.exercise-library-toolbar > .ant-flex { flex: 0 1 auto; min-width: 0; }
+.exercise-catalog-count { padding-block: 2px; font-size: 13px; }
+.exercise-categories { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-width: 0; }
+.exercise-categories button { background: var(--lib-pane, transparent); border: 1px solid var(--lib-line, #8885); border-radius: 7px; padding: 5px 8px; color: inherit; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.exercise-categories button[aria-pressed="true"] { color: var(--lib-accent); border-color: var(--lib-accent); background: var(--lib-tint); font-weight: 650; }
+.exercise-categories button:focus-visible, .exercise-map-region:focus-visible, .exercise-card-title:focus-visible, .exercise-file-button:focus-within { outline: 2px solid var(--lib-accent); outline-offset: 2px; }
+.exercise-sports button { font-weight: 650; padding: 6px 11px; }
+.exercise-result-group { min-width: 0; }
+.exercise-result-group > h4 { margin-block: 8px; }
+.exercise-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 12px; }
+.exercise-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; border: 1px solid var(--lib-line); border-radius: 11px; background: var(--lib-pane); position: relative; min-width: 0; overflow: hidden; }
+.exercise-card-image { display: block; border: 0; padding: 0; width: 100%; color: inherit; background: var(--lib-bg); text-align: center; cursor: pointer; }
+.exercise-photo { display: grid; width: 100%; aspect-ratio: 16 / 11; object-fit: contain; background: #f1f4f7; border: 0; }
+.exercise-thumb { display: grid; width: 42px; height: 42px; object-fit: contain; background: #f1f4f7; border-radius: 6px; flex: none; }
+.exercise-photo-missing { place-content: center; justify-items: center; gap: 5px; font-size: 12px; background: var(--lib-bg); color: var(--lib-muted); }
+.exercise-photo-missing .anticon { font-size: 21px; }
+.exercise-card-top { display: flex; flex-wrap: wrap; gap: 2px; justify-content: flex-end; align-items: center; padding: 2px 5px; min-width: 0; }
+.exercise-card-top > .ant-btn-text { color: var(--lib-accent); }
+.exercise-card-content { display: grid; align-content: start; gap: 5px; padding: 0 9px 10px; min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.exercise-card-title { display: flex; align-items: baseline; gap: 5px; color: inherit; font: inherit; font-size: 15px; font-weight: 680; background: transparent; border: 0; padding: 0; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.exercise-card-title:hover { color: var(--lib-accent); text-decoration: underline; }
+.exercise-card-meta, .exercise-muscle-tags { display: flex; gap: 4px; align-items: baseline; flex-wrap: wrap; min-width: 0; }
+.exercise-card-meta .ant-tag, .exercise-muscle-tags .ant-tag { margin-inline-end: 0; white-space: normal; max-width: 100%; }
+.exercise-card-meta > span, .exercise-muscle-tags > span { overflow-wrap: anywhere; }
+.exercise-list { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.exercise-list .exercise-card { grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; }
+.exercise-list .exercise-card-image { padding: 6px; background: transparent; }
+.exercise-list .exercise-card-top { grid-column: 3; grid-row: 1; max-width: 140px; }
+.exercise-list .exercise-card-content { grid-column: 2; grid-row: 1; padding: 6px 3px; }
+.exercise-bulk { position: sticky; top: 112px; z-index: 2; border-radius: 8px; padding: 8px; background: var(--lib-pane); border: 1px solid var(--lib-line); }
+.exercise-filter-body { display: grid; gap: 12px; }
+.exercise-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: 8px; align-items: start; }
+.exercise-filter-grid label, .exercise-editor-fields label { display: grid; align-content: start; gap: 4px; font-size: 13px; min-width: 0; }
+.exercise-filter-grid .ant-input-number { width: 100%; }
+.exercise-map { max-width: 430px; width: 100%; margin-inline: auto; }
+.exercise-map-art { position: relative; width: 100%; isolation: isolate; }
+.exercise-map-art img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.exercise-map-region { position: absolute; aspect-ratio: 1; padding: 0; transform: translate(-50%,-50%); border-radius: 50%; background: #3157ac4d; border: 1px solid #3355a5; min-width: 22px; }
+button.exercise-map-region { cursor: pointer; }
+.exercise-map-region[aria-pressed="true"], .exercise-map-region[data-highlight="main"] { background: #2257cf99; border: 2px solid #112f79; }
+.exercise-map-region[data-highlight="secondary"] { background: #bc580599; border-color: #664100; }
+.exercise-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; position: sticky; top: 64px; z-index: 3; background: var(--lib-bg); padding-block: 6px; }
+.exercise-editor-actions span[role="status"] { margin-right: auto; }
+.exercise-editor-main, .exercise-detail-overview { display: grid; grid-template-columns: minmax(240px, 2fr) minmax(0, 3fr); gap: 12px; align-items: start; }
+.exercise-editor-main > *, .exercise-detail-overview > * { min-width: 0; }
+.exercise-editor-media, .exercise-editor-fields, .exercise-detail-summary { display: grid; gap: 9px; min-width: 0; }
+.exercise-editor-media, .exercise-editor-main > .exercise-editor-fields, .exercise-detail-section, .exercise-detail-overview, .exercise-muscle-editor {
+  background: var(--lib-pane); border: 1px solid var(--lib-line); border-radius: 9px; padding: 10px; }
+.exercise-file-drop { display: grid; overflow: hidden; border: 1px dashed var(--lib-line); border-radius: 6px; }
+.exercise-file-drop[data-drag="true"] { border-color: var(--lib-accent); background: var(--lib-tint); }
+.exercise-drop-placeholder { display: grid; place-content: center; justify-items: center; gap: 10px; min-height: 160px; padding: 8px; text-align: center; }
+.exercise-file-button { display: inline-flex !important; align-items: center; justify-content: center; gap: 5px; cursor: pointer; padding: 4px 7px; border-radius: 6px; border: 1px solid var(--lib-line); color: inherit; }
+.exercise-file-button input { width: 1px; height: 1px; position: absolute; opacity: 0; }
+.exercise-muscle-editor, .exercise-muscle-choices { display: grid; gap: 6px; }
+.exercise-muscle-choices { grid-template-columns: repeat(auto-fit,minmax(min(100%, 140px),1fr)); }
+.exercise-muscle-choices fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.exercise-muscle-choices legend { font-size: 12px; color: var(--lib-muted); margin-bottom: 4px; }
+.exercise-muscle-choices .exercise-categories button { white-space: normal; }
+.exercise-detail:not(.exercise-detail-full) .exercise-detail-overview, .traning-inline-editor .exercise-editor-main { grid-template-columns: minmax(0, 1fr); }
+.exercise-detail-section > h4, .exercise-detail-section h4 { margin-top: 0; }
+.exercise-detail-media .exercise-photo { border-radius: 7px; }
+.exercise-credit { display: inline-block; margin-block: 4px; font-size: 12px; overflow-wrap: anywhere; }
+.exercise-gallery { display: flex; gap: 5px; overflow-x: auto; }
+.exercise-gallery img { width: 100px; height: 76px; object-fit: contain; }
+.exercise-muscle-image { max-width: 100%; max-height: 340px; object-fit: contain; }
+.exercise-results-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,140px),1fr)); gap: 8px; }
+.exercise-results-summary > div { padding: 6px; display: grid; gap: 3px; background: var(--lib-bg); border-radius: 5px; }
+.exercise-result-bars { display: flex; gap: 3px; height: 84px; margin-top: 8px; }
+.exercise-result-bars button { display: flex; min-width: 0; flex: 1; align-items: end; border: 0; background: var(--lib-bg); padding: 0; cursor: pointer; }
+.exercise-result-bars button span { height: var(--result-size); min-width: 0; width: 100%; background: var(--result-color); border-radius: 3px 3px 0 0;}
+@media (max-width: 767px) {
+  .exercise-library-toolbar, .exercise-editor-actions { top: 55px; }
+  .exercise-library-toolbar { gap: 5px; }
+  .exercise-library-toolbar > .ant-flex { gap: 4px !important; }
+  .exercise-library-toolbar .ant-segmented-item-label { padding-inline: 5px; }
+  .exercise-categories { flex-wrap: nowrap; overflow-x: auto; }
+  .exercise-categories button { min-height: 34px; }
+  .exercise-muscle-choices .exercise-categories { flex-wrap: wrap; overflow: visible; }
+  .exercise-card-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }
+  .exercise-list { grid-template-columns: minmax(0,1fr); }
+  .exercise-list .exercise-card-top { max-width: 82px; }
+  .exercise-card-title { font-size: 14px; }
+  .exercise-card-top .ant-btn { min-width: 34px; min-height: 34px; padding-inline: 4px; }
+  .exercise-card-content { padding-inline: 6px; }
+  .exercise-bulk { position: static; }
+  .exercise-editor-main, .exercise-detail-overview { grid-template-columns: minmax(0,1fr); }
+  .exercise-editor-actions span[role="status"] { flex-basis: 100%; }
+  .exercise-editor-actions button { min-height: 39px; }
+}

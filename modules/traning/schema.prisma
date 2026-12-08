@@ -1,0 +1,73 @@
+model TraningExercise {
+  id       String @id @db.Uuid
+  key      String @unique
+  payload  Json
+  @@map("traning_exercise")
+}
+
+model TraningTemplate {
+  id      String @id @db.Uuid
+  payload Json
+  @@map("traning_template")
+}
+
+model TraningWorkout {
+  id        String   @id @db.Uuid
+  startsAt  DateTime
+  endsAt    DateTime
+  status    String
+  revision  Int      @default(1)
+  payload   Json
+  results   TraningResult[]
+  @@index([startsAt])
+  @@index([status, endsAt])
+  @@map("traning_workout")
+}
+
+model TraningResult {
+  workoutId String @db.Uuid
+  itemId    String @db.Uuid
+  workout   TraningWorkout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  payload   Json
+  sets      TraningSet[]
+  @@id([workoutId, itemId])
+  @@map("traning_result")
+}
+
+model TraningSet {
+  workoutId String @db.Uuid
+  itemId    String @db.Uuid
+  position  Int
+  result    TraningResult @relation(fields: [workoutId, itemId], references: [workoutId, itemId], onDelete: Cascade)
+  reps      Int
+  weight    Float?
+  @@id([workoutId, itemId, position])
+  @@map("traning_set")
+}
+
+model TraningMeasurement {
+  id        String @id @db.Uuid
+  day       String @unique
+  payload   Json
+  calculated Json
+  @@map("traning_measurement")
+}
+
+model TraningNotice {
+  id        String @id
+  createdAt DateTime @default(now())
+  label     String
+  read      Boolean @default(false)
+  @@index([createdAt])
+  @@map("traning_notice")
+}
+
+model TraningUpload {
+  id        String @db.Uuid
+  position  Int
+  content   String
+  createdAt DateTime @default(now())
+  @@id([id, position])
+  @@index([createdAt])
+  @@map("traning_upload")
+}

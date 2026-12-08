@@ -1,0 +1,136 @@
+{
+  "id": "traning",
+  "name": "Тренировки",
+  "description": "Календарь, спортивный дневник, физические параметры и прогресс.",
+  "version": "1.0.0",
+  "core": "^1.0.0",
+  "icon": "star",
+  "enabledByDefault": false,
+  "requires": {},
+  "optional": {},
+  "routes": [
+    "calendar",
+    "exercises",
+    "exercise-view",
+    "exercise-editor",
+    "templates",
+    "template-builder",
+    "measurements",
+    "progress",
+    "preferences"
+  ],
+  "extensions": [
+    {
+      "id": "calendar",
+      "kind": "menu",
+      "label": "Тренировки",
+      "route": "calendar",
+      "icon": "star"
+    },
+    {
+      "id": "exercise-search",
+      "kind": "search",
+      "label": "Упражнения",
+      "route": "exercises",
+      "icon": "star"
+    },
+    {
+      "id": "workout-search",
+      "kind": "search",
+      "label": "Тренировки",
+      "route": "calendar",
+      "icon": "star"
+    },
+    {
+      "id": "settings",
+      "kind": "settings",
+      "label": "Настройки тренировок",
+      "route": "preferences",
+      "icon": "settings"
+    },
+    {
+      "id": "next",
+      "kind": "widget",
+      "label": "Ближайшая тренировка",
+      "route": "calendar",
+      "icon": "star"
+    },
+    {
+      "id": "today",
+      "kind": "widget",
+      "label": "Тренировки сегодня",
+      "route": "calendar",
+      "icon": "star"
+    },
+    {
+      "id": "active",
+      "kind": "widget",
+      "label": "Активная тренировка",
+      "route": "calendar",
+      "icon": "star"
+    },
+    {
+      "id": "week",
+      "kind": "widget",
+      "label": "Тренировки за неделю",
+      "route": "calendar",
+      "icon": "star"
+    },
+    {
+      "id": "weight",
+      "kind": "widget",
+      "label": "Вес и динамика",
+      "route": "measurements",
+      "icon": "star"
+    },
+    {
+      "id": "nutrition",
+      "kind": "widget",
+      "label": "Калорийность и БЖУ",
+      "route": "measurements",
+      "icon": "star"
+    },
+    {
+      "id": "records",
+      "kind": "widget",
+      "label": "Последние рекорды",
+      "route": "progress",
+      "icon": "star"
+    },
+    {
+      "id": "goals",
+      "kind": "widget",
+      "label": "Спортивные цели",
+      "route": "progress",
+      "icon": "star"
+    },
+    {
+      "id": "start-workout",
+      "kind": "action",
+      "label": "Начать тренировку",
+      "route": "calendar",
+      "icon": "star"
+    },
+    {
+      "id": "plan-workout",
+      "kind": "action",
+      "label": "Запланировать тренировку",
+      "route": "calendar",
+      "icon": "star"
+    },
+    {
+      "id": "log-workout",
+      "kind": "action",
+      "label": "Добавить проведённую тренировку",
+      "route": "calendar",
+      "icon": "star"
+    },
+    {
+      "id": "update-measurement",
+      "kind": "action",
+      "label": "Обновить физические параметры",
+      "route": "measurements",
+      "icon": "star"
+    }
+  ]
+}
