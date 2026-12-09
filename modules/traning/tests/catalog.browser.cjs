@@ -103,10 +103,29 @@ test('exercise library on desktop and mobile preserves workouts and portable ima
     await click('Готово')
     await menu('Действия каталога', 'Импорт JSON')
     const dialog = page.getByRole('dialog')
-    await dialog.locator('input[type=file]').setInputFiles({ name: 'portable.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(downloaded)) })
+    await dialog.locator('input[type=file]').setInputFiles({ name: 'portable.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(downloaded.exercises)) })
     await dialog.getByText('Новых 1', { exact: false }).waitFor()
     await click('Импортировать', dialog)
     await dialog.waitFor({ state: 'hidden' })
+    // Reimporting unchanged records must remain possible and must not create duplicates.
+    await menu('Действия каталога', 'Импорт JSON')
+    await dialog.locator('input[type=file]').setInputFiles({ name: 'same.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(downloaded)) })
+    await dialog.getByText('Новых 0 · совпадений 1', { exact: false }).waitFor()
+    await click('Импортировать', dialog)
+    await dialog.waitFor({ state: 'hidden' })
+    const changed = { ...downloaded.exercises[0], description: 'Изменено при тестовом импорте' }
+    const fresh = { ...downloaded.exercises[0], id: crypto.randomUUID(), name: second + ' новый' }
+    for (const updateExisting of [false, true]) {
+      await menu('Действия каталога', 'Импорт JSON')
+      await dialog.locator('input[type=file]').setInputFiles({ name: 'mixed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, exercises: [changed, fresh] })) })
+      await dialog.getByText('к обновлению 1', { exact: false }).waitFor()
+      if (updateExisting) await dialog.getByRole('checkbox', { name: 'Обновить совпадающие записи' }).check()
+      await click('Импортировать', dialog)
+      await dialog.waitFor({ state: 'hidden' })
+      const rows = await (await context.request.get(api + 'exercises')).json()
+      assert.equal(rows.filter(row => row.id === fresh.id).length, 1)
+      assert.equal(rows.find(row => row.id === changed.id).description, updateExisting ? changed.description : downloaded.exercises[0].description)
+    }
     await menu('Действия: ' + second, 'Закрепить', card(second))
     await menu('Действия: ' + second, 'Поднять закреплённое', card(second))
     await page.waitForFunction(name => document.querySelector('.exercise-card .exercise-card-title')?.textContent.trim() === name, second)

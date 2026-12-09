@@ -37,10 +37,34 @@ test('Training HTTP diary, outbox, import validation, revisions and module lifec
   assert.ok(catalog.length >= 60)
   const original = catalog.find(value => value.sport === 'strength')
   const exercise = { ...original, id: randomUUID(), name: 'Проверка ' + randomUUID() }
+  const legacyExercise = { ...exercise, id: randomUUID(), name: 'С собственным весом ' + randomUUID(), sport: 'bodyweight', video: '' }
+  const legacyFile = { version: 1, exercises: [legacyExercise] }
+  assert.equal((await write('catalog-preview', legacyFile, 201, 'POST')).count, 1)
+  assert.equal((await write('catalog-import', legacyFile, 201, 'POST')).count, 1)
+  assert.equal((await get('exercises')).find(row => row.id === legacyExercise.id).sport, 'functional')
+  const alternate = { ...exercise, id: randomUUID(), name: 'Растяжка ' + randomUUID(), sport: 'stretching', kind: 'mobility', growth: 0, metrics: ['durationSeconds'], image: '', imageSource: '', video: '' }
+  assert.equal((await write('catalog-import', { version: 1, exercises: [alternate] }, 201, 'POST')).count, 1)
+  const normalized = (await get('exercises')).find(row => row.id === alternate.id)
+  assert.equal(normalized.sport, 'mobility')
+  assert.equal(normalized.kind, 'stretch')
+  assert.deepEqual(normalized.metrics, ['seconds'])
   const file = { version: 1, exercises: [exercise, exercise, original] }
   assert.equal((await write('catalog-preview', file, 201, 'POST')).count, 1)
   assert.equal((await write('catalog-import', file, 201, 'POST')).count, 1)
   assert.equal((await write('catalog-import', file, 201, 'POST')).count, 0)
+  const changedExercise = { ...exercise, description: 'Обновлено тестовым импортом' }
+  const anotherExercise = { ...exercise, id: randomUUID(), name: 'Импорт ' + randomUUID() }
+  const mixed = { version: 1, exercises: [changedExercise, anotherExercise] }
+  const review = await write('catalog-preview', mixed, 201, 'POST')
+  assert.equal(review.count, 1)
+  assert.deepEqual(review.updates, [exercise.name])
+  assert.equal((await write('catalog-import', mixed, 201, 'POST')).count, 1)
+  assert.equal((await get('exercises')).find(row => row.id === exercise.id).description, exercise.description)
+  const updated = await write('catalog-import', { ...mixed, updateExisting: true }, 201, 'POST')
+  assert.deepEqual(updated.updates, [exercise.name])
+  const afterImport = await get('exercises')
+  assert.equal(afterImport.find(row => row.id === exercise.id).description, changedExercise.description)
+  assert.equal(afterImport.filter(row => row.id === anotherExercise.id).length, 1)
   await write('catalog-import', { version: 1, exercises: [{ id: randomUUID() }] }, 400, 'POST')
   const entry = { id: randomUUID(), exercise, plan: { sets: 3, reps: 8, weight: 50 }, note: '' }
   const routine = { id: randomUUID(), name: 'Тест тренировки', description: '', note: '', minutes: 45,
@@ -125,4 +149,10 @@ test('Training HTTP diary, outbox, import validation, revisions and module lifec
     assert.equal((await get('workouts/' + missed.id)).status, 'missed')
   }
   await write('preferences', initial)
+  const beforeClear = await get('exercises')
+  const cleared = await write('catalog-clear', {}, 201, 'POST')
+  assert.equal(cleared.count, beforeClear.length)
+  assert.deepEqual(await get('exercises'), [])
+  assert.equal((await get('workouts/' + planned.id)).status, 'completed')
+  assert.equal((await write('catalog-clear', {}, 201, 'POST')).count, 0)
 })

@@ -68,6 +68,7 @@ export function CatalogPage() {
   const batch = useWrite<{ ids: string[] }, Batch>('exercise-batch')
   const preview = useWrite<Review>('catalog-preview', 'POST')
   const load = useWrite<Review>('catalog-import', 'POST')
+  const clearCatalog = useWrite<{ count: number }>('catalog-clear', 'POST')
   const colors = useLibraryTheme()
   const { modal, message } = App.useApp()
   const list = catalog.data ?? []
@@ -123,7 +124,8 @@ export function CatalogPage() {
     if (!file) return
     setReview(undefined); setImportError(''); setUpdateExisting(false)
     try {
-      const source = JSON.parse(await file.text()) as Record<string, unknown>
+      const parsed: unknown = JSON.parse(await file.text())
+      const source = (Array.isArray(parsed) ? { version: 1, exercises: parsed } : parsed) as Record<string, unknown>
       const report = await preview.mutateAsync(source)
       setReview({ source, report })
     } catch (error) { setImportError((error as Error).message) }
@@ -153,9 +155,21 @@ export function CatalogPage() {
             { key: 'mine', label: 'Экспорт моих упражнений' },
             { key: 'favorite', label: 'Экспорт избранного' },
             { key: 'new', label: 'Экспорт новых упражнений' },
+            { key: 'clear', label: 'Очистить весь каталог', danger: true, disabled: !catalog.data || !list.length },
           ], onClick: ({ key }) => {
             if (key === 'choose') { setSelecting(!selecting); setSelected([]); return }
             if (key === 'import') { setImporting(true); setReview(undefined); setImportError(''); return }
+            if (key === 'clear') {
+              modal.confirm({ title: 'Очистить весь каталог упражнений?',
+                content: 'Будут удалены все упражнения, включая архивные и встроенные. Снимки упражнений в тренировках и шаблонах, результаты и статистика сохранятся.',
+                okText: 'Очистить каталог', cancelText: 'Отмена', okButtonProps: { danger: true },
+                onOk: async () => {
+                  const result = await clearCatalog.mutateAsync({})
+                  setSelected([]); setSelecting(false)
+                  void message.success('Удалено упражнений: ' + result.count)
+                } })
+              return
+            }
             const rows = key === 'selection' ? chosen : key === 'mine' ? list.filter(item => !isBuiltin(item.id))
               : key === 'favorite' ? list.filter(item => item.favorite) : key === 'new' ? list.filter(item => !isBuiltin(item.id) && !exported.includes(item.id)) : list
             void exportRows(rows)
@@ -253,8 +267,7 @@ export function CatalogPage() {
           aria-label="Новая категория" onChange={event => setCategory(event.target.value)} />}
       </Modal>}
       <Modal open={importing} title="Импорт упражнений" onCancel={() => setImporting(false)} cancelText="Закрыть" okText="Импортировать"
-        confirmLoading={load.isPending} okButtonProps={{ disabled: !review || !!review.report.errors.length ||
-          !(review.report.count || updateExisting && review.report.updates.length) }}
+        confirmLoading={load.isPending} okButtonProps={{ disabled: !review || !!review.report.errors.length }}
         onOk={() => review && load.mutate({ ...review.source, updateExisting }, { onSuccess: result => {
           void message.success('Добавлено ' + result.count + ' · обновлено ' + result.updates.length); setImporting(false)
         } })}>

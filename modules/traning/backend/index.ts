@@ -3,7 +3,7 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
 import { z } from 'zod'
 import { Platform, validate } from '../../../core/backend/platform'
 import type { ModuleBackend } from '../../../core/backend/platform'
-import { backup, defaults, exercise, exerciseImport, exercisePreferences, id, identifier, measurement, settings, template, templatePreferences, workout, workoutCompleted } from '../contracts'
+import { backup, defaults, exercise, exercisePreferences, id, identifier, measurement, settings, template, templatePreferences, workout, workoutCompleted } from '../contracts'
 import type { Backup, Exercise, Settings, Workout } from '../contracts'
 import { addDays, fromLocal, localDate, records, startWeek } from '../calculations'
 import { Repository, exerciseKey, models, translate } from './repository'
@@ -133,8 +133,7 @@ class Training {
     return { count: await this.context.transaction(tx => new Repository(tx).insertWorkouts(copies)) }
   }
   async importCatalog(dto: unknown, preview: boolean) {
-    const imported = preview ? validate(z.strictObject({ version: z.literal(1), exercises: z.array(z.unknown()), updateExisting: z.boolean().optional() }), dto)
-      : validate(exerciseImport.extend({ updateExisting: z.boolean().optional() }), dto)
+    const imported = validate(z.strictObject({ version: z.literal(1), exercises: z.array(z.unknown()), updateExisting: z.boolean().optional() }), dto)
     const current = await this.catalog()
     const ids = new Map(current.map(value => [value.id, value]))
     const keys = new Map(current.map(value => [exerciseKey(value), value]))
@@ -144,7 +143,15 @@ class Training {
     const errors: string[] = []
     const seen = new Set<string>()
     for (const [index, input] of imported.exercises.entries()) {
-      const parsed = exercise.safeParse(input)
+      const raw = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : undefined
+      const normalized = raw ? { ...raw,
+        ...Object.fromEntries(['video', 'image', 'imageSource'].filter(key => raw[key] === '').map(key => [key, undefined])),
+        ...(raw.growth === 0 ? { growth: undefined } : {}),
+        sport: ({ bodyweight: 'functional', stretching: 'mobility', balance: 'functional' } as Record<string, string>)[String(raw.sport)] ?? raw.sport,
+        kind: ({ conditioning: 'endurance', mobility: 'stretch' } as Record<string, string>)[String(raw.kind)] ?? raw.kind,
+        metrics: Array.isArray(raw.metrics) ? raw.metrics.map(value => value === 'durationSeconds' ? 'seconds' : value) : raw.metrics,
+      } : input
+      const parsed = exercise.safeParse(normalized)
       if (!parsed.success) { errors.push('Строка ' + (index + 1) + ' · ' + parsed.error.issues.map(issue => issue.path.join('.')).join(', ')); continue }
       const value = enrichExercise(parsed.data)
       const key = exerciseKey(value)
@@ -241,6 +248,17 @@ class TrainingController {
   constructor(private readonly service: Training) {}
 
   @Get('exercises') exercises() { return this.service.run(() => this.service.catalog()) }
+  @Post('catalog-clear') clearCatalog() {
+    return this.service.run(async () => {
+      await this.service.catalog()
+      return this.service.context.transaction(async tx => {
+        const repo = new Repository(tx)
+        const ids = (await repo.exercises()).map(value => value.id)
+        await repo.deleteExercises(ids)
+        return { count: ids.length }
+      })
+    })
+  }
   @Put('exercises') saveExercise(@Body() body: unknown) {
     return this.service.body(body, input => this.service.repo.saveExercise(validate(exercise, input)))
   }

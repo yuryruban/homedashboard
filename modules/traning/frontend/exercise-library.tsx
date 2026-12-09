@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Button, Checkbox, Flex, Select, Tag, Typography, theme } from 'antd'
 import { PictureOutlined } from '@ant-design/icons'
@@ -18,6 +18,7 @@ export const sportsNav = { all: 'Все', strength: 'Силовые', run: 'Бе
 const urls = import.meta.glob<string>('./media/*.{jpg,webp}', { eager: true, query: '?url', import: 'default' })
 export function photoUrl(image: string) {
   if (image.startsWith('data:image/')) return image
+  if (/^https:\/\/raw\.githubusercontent\.com\/MarvinNazari\/exercise-images\/main\/images\/[a-z0-9-]+\/(start|end|mid|hold)\.webp$/.test(image)) return image
   if (!image.startsWith('/traning-media/')) return undefined
   return urls['./media/' + image.slice('/traning-media/'.length)]
 }
@@ -90,9 +91,10 @@ export function useLibraryTheme() {
     '--lib-muted': token.colorTextSecondary, '--lib-accent': token.colorPrimary, '--lib-bg': token.colorBgLayout } as CSSProperties
 }
 export function ExercisePhoto({ value, compact }: { value: Exercise; compact?: boolean }) {
+  const [failed, setFailed] = useState<string>()
   const src = value.image && photoUrl(value.image)
   const className = compact ? 'exercise-thumb' : 'exercise-photo'
-  return src ? <img className={className} src={src} alt={compact ? '' : value.name} loading="lazy" /> :
+  return src && failed !== src ? <img className={className} src={src} alt={compact ? '' : value.name} loading="lazy" onError={() => setFailed(src)} /> :
     <span className={className + ' exercise-photo-missing'}><PictureOutlined />{!compact && <span>Требуется изображение</span>}</span>
 }
 export function MuscleTags({ value, compact }: { value: Exercise; compact?: boolean }) {
