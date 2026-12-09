@@ -1,137 +1,194 @@
-import { useQuery } from '@tanstack/react-query'
-import { Button, Card, Flex, Progress, Table, Tag, Typography } from 'antd'
-import { Link, useSearchParams } from 'react-router-dom'
-import { EmptyState, Failure, Loading, Page } from '../../../packages/ui'
-import { useRuntime } from '../../../packages/ui/runtime'
+import { useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { AimOutlined, AppstoreOutlined, BarChartOutlined, BookOutlined, CalendarOutlined, CheckCircleFilled,
+  InfoCircleOutlined, PlayCircleOutlined, RightOutlined, UnorderedListOutlined, WarningOutlined } from '@ant-design/icons'
+import { Button, Card, Dropdown, Flex, Progress, Tag, Tooltip, Typography, theme } from 'antd'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Failure, Loading } from '../../../packages/ui'
 import { stages } from '../contracts'
-import type { DeckDetail, LearningCard, Review, Statistics } from '../contracts'
-import { inList } from '../learning'
-import { calendarQuery, deckRoute, localDate, path, queryPrefix, scoreItems, todayDayName, useDeck } from './api'
-import { deckBack, DueTag, Metrics, StudyActions } from './shared'
+import type { DeckDetail, LearningCard, ListName, Statistics } from '../contracts'
+import { addDays } from '../learning'
+import { deckRoute, studyRoute, todayDayName, useDeckStatistics } from './api'
+import { useQuickStudy } from './shared'
 
 export function StatisticsPage() {
   const [params] = useSearchParams()
   const id = params.get('deck')
-  const runtime = useRuntime()
-  const deck = useDeck(id)
-  const stats = useQuery({
-    queryKey: [...queryPrefix, 'statistics', id, calendarQuery], enabled: !!id,
-    queryFn: () => runtime.request<Statistics>(path + '/' + encodeURIComponent(id!) + '/statistics' + calendarQuery),
-    refetchInterval: 60000,
-  })
-  if (!id) return <EmptyState text="Выберите набор" action={<Button href="/modules/learning/decks">К наборам</Button>} />
-  const error = deck.error ?? stats.error
-  return <Page title={deck.data ? 'Статистика · ' + deck.data.title : 'Статистика'} actions={deckBack(id)}>
-    {error ? <Failure error={error} retry={() => { void deck.refetch(); void stats.refetch() }} />
-      : !deck.data || !stats.data ? <Loading /> : <StatisticsBody deck={deck.data} stats={stats.data} />}
-  </Page>
+  return <Navigate replace to={id ? deckRoute(id, 'statistics') : '/modules/learning/decks'} />
 }
 
-function StatisticsBody({ deck, stats }: { deck: DeckDetail; stats: Statistics }) {
-  const newCards = deck.cards.filter(card => card.stage === 1).length
-  const learned = deck.cards.filter(card => card.stage === 7).length
-  const learnedPercent = deck.cardCount ? Math.round(100 * learned / deck.cardCount) : 0
-  return <Flex vertical gap={20}>
-    <Metrics items={[
-      { label: 'Карточек', value: deck.cardCount },
-      { label: 'Изучено', value: learned + ' · ' + learnedPercent + '%' },
-      { label: 'Неизученные', value: newCards },
-      { label: 'В процессе', value: deck.cardCount - newCards - learned },
-      { label: 'Сегодня', value: deck.cards.filter(card => inList(card, 'today', deck.today)).length },
-      { label: 'Завтра', value: deck.cards.filter(card => inList(card, 'tomorrow', deck.today)).length },
-      { label: 'Просрочено', value: deck.cards.filter(card => inList(card, 'overdue', deck.today)).length },
-      { label: 'Завершённые сессии', value: stats.completedSessions },
-      { label: 'Дней подряд', value: stats.streak }, ...scoreItems(stats),
-    ]} />
-    <section aria-labelledby="learning-board">
-      <Typography.Title level={3} id="learning-board" style={{ marginTop: 0 }}>Интервальное повторение</Typography.Title>
-      <div className="learning-board" tabIndex={0} aria-label="Семь этапов интервального повторения">
-        {stages.map((stage, index) => {
-          const cards = deck.cards.filter(card => card.stage === index + 1)
-          return <Card size="small" key={stage} title={stage + ' · ' + cards.length}>
-            <Flex vertical gap={12}>
-              <StudyActions deck={deck.id} target={{ kind: 'stage', stage: index + 1 }} disabled={!cards.length} />
-              {cards.map(card => <Card key={card.id} size="small" styles={{ body: { padding: 8 } }}>
-                <Flex vertical gap={4}>
-                  <Typography.Text strong className="learning-text">{card.term}</Typography.Text>
-                  <Typography.Text className="learning-text">{card.definition}</Typography.Text>
-                  <div><DueTag card={card} today={deck.today} /></div>
-                  <Typography.Text type="secondary">Последнее · {localDate(card.lastAt, deck.timeZone)}</Typography.Text>
-                  <Typography.Text type="secondary">Повторение · {card.dueDay ? todayDayName(card.dueDay) : '—'}</Typography.Text>
-                  <Link to={deckRoute(deck.id, 'history') + '&card=' + card.id}>История</Link>
-                </Flex>
-              </Card>)}
-            </Flex>
-          </Card>
+function Panel({ title, subtitle, icon, children }: { title: string; subtitle: string; icon: ReactNode; children: ReactNode }) {
+  return <Card size="small" className="learning-stat-panel">
+    <header className="learning-stat-title"><span aria-hidden>{icon}</span><div>
+      <Typography.Title level={3}>{title}</Typography.Title>
+      <Typography.Text type="secondary">{subtitle}</Typography.Text>
+    </div></header>
+    {children}
+  </Card>
+}
+
+export function DeckStatistics({ deck }: { deck: DeckDetail }) {
+  const stats = useDeckStatistics(deck.id)
+  const { token } = theme.useToken()
+  if (stats.error) return <Failure error={stats.error} retry={() => void stats.refetch()} />
+  if (!stats.data) return <Loading />
+  const palette = {
+    '--stat-panel': token.colorBgContainer, '--stat-border': token.colorBorderSecondary,
+    '--stat-muted': token.colorTextSecondary, '--stat-blue': token.colorPrimary,
+    '--stat-green': token.colorSuccess, '--stat-red': token.colorError, '--stat-fill': token.colorFillQuaternary,
+  } as CSSProperties
+  const data = stats.data
+  return <div className="learning-stat" style={palette}>
+    <ReviewBoard deck={deck} />
+    <div className="learning-stat-panels">
+      <Focus deck={deck} />
+      <Difficult deck={deck} data={data.difficult} />
+      <Activity deck={deck} data={data.activity} />
+      <Forecast deck={deck} data={data.forecast} />
+    </div>
+    <Totals deck={deck} stats={data} />
+  </div>
+}
+
+function ReviewBoard({ deck }: { deck: DeckDetail }) {
+  const [expanded, setExpanded] = useState<number[]>([])
+  const [list, setList] = useState(false)
+  const indices = stages.map((_, index) => index)
+  const allExpanded = expanded.length === stages.length
+  return <Card size="small" className="learning-stat-board-panel">
+    <header className="learning-stat-board-heading">
+      <Typography.Title level={2}>Интервальное повторение — доска прогресса <Tooltip title="Карточки переходят между этапами по результатам запоминания."><InfoCircleOutlined aria-label="Как работают этапы" /></Tooltip></Typography.Title>
+      <Flex gap={6} wrap>
+        <Button aria-label="Доска" aria-pressed={!list} type={!list ? 'primary' : 'default'} icon={<AppstoreOutlined />} onClick={() => setList(false)} />
+        <Button aria-label="Список" aria-pressed={list} type={list ? 'primary' : 'default'} icon={<UnorderedListOutlined />} onClick={() => setList(true)} />
+        <Button aria-expanded={allExpanded} onClick={() => setExpanded(allExpanded ? [] : indices)}>{allExpanded ? 'Свернуть' : 'Подробнее'}</Button>
+      </Flex>
+    </header>
+    <div className="learning-stat-board" data-list={list} tabIndex={list ? undefined : 0} aria-label="Семь этапов интервального повторения">
+      {stages.map((stage, index) => {
+        const cards = deck.cards.filter(card => card.stage === index + 1)
+        const open = expanded.includes(index)
+        return <section key={stage} className="learning-stat-column" data-stage={index + 1}>
+          <h3>{stage}{cards.length ? <Dropdown trigger={['click']} menu={{ items: [
+            { key: 'memory', label: <Link to={studyRoute(deck.id, 'memory', { kind: 'stage', stage: index + 1 })}>Запоминание</Link> },
+            { key: 'flash', label: <Link to={studyRoute(deck.id, 'flash', { kind: 'stage', stage: index + 1 })}>Карточки</Link> },
+          ] }}><Button size="small" type="text" aria-label={stage + ' · ' + cards.length + ' · режимы обучения'}>{cards.length}</Button></Dropdown>
+            : <span>0</span>}</h3>
+          <div className="learning-stat-column-cards">
+            {(open ? cards : cards.slice(0, 3)).map(card => <BoardCard key={card.id} deck={deck} card={card} />)}
+            {cards.length === 0 && <span className="learning-stat-empty">Нет карточек</span>}
+          </div>
+          {cards.length > 3 && <Button type="text" block size="small" aria-expanded={open}
+            onClick={() => setExpanded(previous => open ? previous.filter(value => value !== index) : [...previous, index])}>
+            {open ? 'Свернуть' : '+ ещё ' + (cards.length - 3)}
+          </Button>}
+        </section>
+      })}
+    </div>
+  </Card>
+}
+
+function BoardCard({ deck, card }: { deck: DeckDetail; card: LearningCard }) {
+  const date = card.dueDay
+  return <Link className="learning-stat-note" to={deckRoute(deck.id, 'history') + '&card=' + card.id}>
+    <div><strong>{card.term}</strong>{card.stage === 7 && <CheckCircleFilled className="learning-stat-success" aria-label="Изучено" />}</div>
+    <span>{card.definition}</span>
+    {date && <small data-overdue={date < deck.today}><CalendarOutlined /> {date === deck.today ? 'Сегодня' : todayDayName(date)}
+      {date < deck.today && ' · Просрочено'}</small>}
+  </Link>
+}
+
+function Focus({ deck }: { deck: DeckDetail }) {
+  const start = useQuickStudy(deck.id)
+  const groups: { id: ListName; label: string; count: number; icon: ReactNode }[] = [
+    { id: 'overdue', label: 'Просроченные повторения', count: deck.overdueCount, icon: <WarningOutlined /> },
+    { id: 'today', label: 'Повторение сегодня', count: deck.todayCount, icon: <CalendarOutlined /> },
+    { id: 'new', label: 'Неизученные', count: deck.stageCounts[0], icon: <BookOutlined /> },
+  ]
+  const total = groups.reduce((sum, group) => sum + group.count, 0)
+  return <Panel title="Сегодняшний фокус" subtitle="Рекомендуется изучить в первую очередь" icon={<AimOutlined />}>
+    <div className="learning-stat-rows">
+      {groups.map(group => <Button key={group.id} block className="learning-stat-focus-row" data-kind={group.id}
+        {...start(group.id, group.count)}><span>{group.icon} {group.label}</span><strong>{group.count}</strong><RightOutlined /></Button>)}
+    </div>
+    <Button block type="primary" icon={<PlayCircleOutlined />} {...start('focus', total)}>Начать изучение · {total}</Button>
+  </Panel>
+}
+
+function Difficult({ deck, data }: { deck: DeckDetail; data: Statistics['difficult'] }) {
+  const [expanded, setExpanded] = useState(false)
+  return <Panel title="Проблемные карточки" subtitle="Чаще всего допускались ошибки" icon={<WarningOutlined className="learning-stat-warning" />}>
+    {data.length ? <div className="learning-stat-rows">
+      {(expanded ? data : data.slice(0, 3)).map(card => <Link className="learning-stat-difficult-row" key={card.id}
+        to={deckRoute(deck.id, 'history') + '&card=' + card.id}>
+        <span><strong>{card.term}</strong><small>{deck.cards.find(item => item.id === card.id)?.definition}</small></span>
+        <Tag color="red">{card.errors}</Tag><RightOutlined />
+      </Link>)}
+    </div> : <p className="learning-stat-empty">Пока нет ошибок</p>}
+    {data.length > 3 && <Button block type="link" size="small" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {expanded ? 'Свернуть' : 'Показать все (' + data.length + ')'}
+    </Button>}
+  </Panel>
+}
+
+function Activity({ deck, data }: { deck: DeckDetail; data: Statistics['activity'] }) {
+  const counts = new Map(data.map(entry => [entry.day, entry.reviewed]))
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const day = addDays(deck.today, index - 6)
+    return { day, count: counts.get(day) ?? 0 }
+  })
+  const step = Math.max(1, Math.ceil(Math.max(...days.map(day => day.count)) / 4))
+  const max = step * 4
+  return <Panel title="Динамика обучения" subtitle="Пройдено карточек за последние 7 дней" icon={<BarChartOutlined />}>
+    <div className="learning-stat-chart">
+      <div className="learning-stat-chart-axis" aria-hidden>{[4, 3, 2, 1, 0].map(n => <span key={n}>{step * n}</span>)}</div>
+      <div className="learning-stat-chart-bars">
+        {days.map(({ day, count }) => {
+          const label = day === deck.today ? 'Сегодня' : todayDayName(day)
+          return <div key={day} className="learning-stat-chart-day" aria-label={label + ' · ' + count}>
+            <div className="learning-stat-chart-track" title={label + ' · ' + count}>
+              <span data-today={day === deck.today} style={{ height: count / max * 100 + '%' }}>{count > 0 && <small>{count}</small>}</span>
+            </div>
+            <small>{label}</small>
+          </div>
         })}
       </div>
-    </section>
-    <div className="learning-dates">
-      <Card title="Динамика обучения">
-        {stats.activity.length ? <Table size="small" rowKey="day" dataSource={[...stats.activity].reverse()}
-          pagination={{ pageSize: 10, showSizeChanger: false, size: 'small', simple: true }} columns={[
-            { title: 'День', dataIndex: 'day', render: todayDayName },
-            { title: 'Пройдено', dataIndex: 'reviewed' }, { title: 'Изучено', dataIndex: 'learned' },
-          ]} /> : <EmptyState text="Пока нет завершённых сессий" />}
-      </Card>
-      <Card title="Прогноз на 30 дней">
-        <Forecast data={stats.forecast} />
-      </Card>
-      <Card title="Карточки с ошибками">
-        {stats.difficult.length ? <Table size="small" rowKey="id" dataSource={stats.difficult}
-          pagination={{ pageSize: 10, showSizeChanger: false, size: 'small', simple: true }} columns={[
-            { title: 'Термин', dataIndex: 'term', render: (term, card) =>
-              <Link className="learning-text" to={deckRoute(deck.id, 'history') + '&card=' + card.id}>{term}</Link> },
-            { title: 'Ошибок', dataIndex: 'errors' },
-          ]} /> : <EmptyState text="Пока нет ошибок" />}
-      </Card>
     </div>
-  </Flex>
+  </Panel>
 }
 
-function Forecast({ data }: { data: Statistics['forecast'] }) {
-  const max = Math.max(1, ...data.map(row => row.count))
-  return <Flex vertical gap={4}>{data.map(row => <div key={row.day} className="learning-chart-row">
-    <Typography.Text type="secondary">{todayDayName(row.day)}</Typography.Text>
-    <Progress percent={row.count / max * 100} showInfo={false} aria-label={todayDayName(row.day) + ', повторений ' + row.count} />
-    <Typography.Text>{row.count}</Typography.Text>
-  </div>)}</Flex>
+function Forecast({ deck, data }: { deck: DeckDetail; data: Statistics['forecast'] }) {
+  const [expanded, setExpanded] = useState(false)
+  const days = data.filter(row => row.count > 0)
+  const max = Math.max(1, ...days.map(row => row.count))
+  return <Panel title="Прогноз повторений" subtitle="Ожидаемая нагрузка на 30 дней" icon={<CalendarOutlined />}>
+    {days.length ? <div className="learning-stat-rows">
+      {(expanded ? days : days.slice(0, 5)).map(row => <div className="learning-stat-forecast-row" key={row.day}>
+        <span>{row.day === addDays(deck.today, 1) ? 'Завтра, ' : ''}{todayDayName(row.day)}</span>
+        <Progress size="small" percent={row.count / max * 100} showInfo={false} aria-label={todayDayName(row.day) + ' · ' + row.count} />
+        <strong>{row.count}</strong>
+      </div>)}
+    </div> : <p className="learning-stat-empty">Повторений на ближайшие 30 дней нет</p>}
+    {days.length > 5 && <Button block type="link" size="small" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {expanded ? 'Свернуть' : 'Все даты'}
+    </Button>}
+  </Panel>
 }
 
-export function HistoryPage() {
-  const [params] = useSearchParams()
-  const deckId = params.get('deck')
-  const cardId = params.get('card')
-  const deck = useDeck(deckId)
-  const runtime = useRuntime()
-  const result = useQuery({ queryKey: [...queryPrefix, 'history', deckId, cardId], enabled: !!(deckId && cardId),
-    queryFn: () => runtime.request<{ card: LearningCard; reviews: Review[] }>(
-      path + '/' + encodeURIComponent(deckId!) + '/cards/' + encodeURIComponent(cardId!) + '/history') })
-  if (!deckId || !cardId) return <EmptyState text="Выберите карточку" action={<Button href="/modules/learning/decks">К наборам</Button>} />
-  const zone = deck.data?.timeZone ?? 'UTC'
-  const error = deck.error ?? result.error
-  return <Page title="История обучения" actions={deckBack(deckId)}>
-    {error ? <Failure error={error} retry={() => { void deck.refetch(); void result.refetch() }} />
-      : !result.data || !deck.data ? <Loading /> : <Flex vertical gap={12}>
-      <Card title={<span className="learning-text">{result.data.card.term}</span>}>
-        <Flex vertical gap={8}>
-          <Typography.Text className="learning-text">{result.data.card.definition}</Typography.Text>
-          <Typography.Text>Этап · {stages[result.data.card.stage - 1]}</Typography.Text>
-          <Typography.Text>Повторение · {result.data.card.dueDay ? todayDayName(result.data.card.dueDay) : '—'}</Typography.Text>
-        </Flex>
-      </Card>
-      {result.data.reviews.length ? result.data.reviews.map(review => <Card key={review.sessionId} size="small"
-        title={localDate(review.createdAt, zone)}>
-        <Flex vertical gap={8}>
-          <Typography.Text>{stages[review.fromStage - 1]} → {stages[review.toStage - 1]}</Typography.Text>
-          <Typography.Text>Следующее повторение · {review.dueDay ? todayDayName(review.dueDay) : '—'}</Typography.Text>
-          <div>{review.hadError ? <Tag color="red">Были ошибки</Tag> : <Tag color="green">Без ошибок</Tag>}</div>
-          {review.attempts.map((attempt, index) => <Flex key={index} gap={8} wrap>
-            <Typography.Text>Этап {attempt.exercise}{!attempt.firstAttempt && ' · повтор'}</Typography.Text>
-            <Tag color={attempt.correct ? 'green' : 'red'}>{attempt.correct ? 'Верно' : 'Неверно'}</Tag>
-          </Flex>)}
-        </Flex>
-      </Card>) : <EmptyState text="Карточка ещё не проходила запоминание" />}
-    </Flex>}
-  </Page>
+function Totals({ deck, stats }: { deck: DeckDetail; stats: Statistics }) {
+  const delta = (value: number | null, suffix = '') => value ? <span className={value > 0 ? 'learning-stat-success' : 'learning-stat-negative'}>
+    {value > 0 ? '+' : '−'}{Math.abs(value)} п. п.{suffix}</span> : null
+  const values = [
+    { title: 'Прогресс изучения', value: (deck.cardCount ? Math.round(100 * deck.learnedCount / deck.cardCount) : 0) + '%', detail: delta(stats.progressChange, ' за 7 дней') },
+    { title: 'Точность с первой попытки', value: deck.firstAccuracy === null ? '—' : deck.firstAccuracy + '%', detail: delta(stats.accuracyChange, ' за 7 дней') },
+    { title: 'Сессии всего', value: stats.completedSessions, detail: stats.recentSessions + ' за 7 дней' },
+    { title: 'Ответов', value: stats.correct + stats.incorrect, detail: stats.correct + ' верных · ' + stats.incorrect + ' ошибок' },
+    { title: 'Дней подряд', value: stats.streak, detail: 'Лучшая серия · ' + stats.bestStreak },
+    { title: 'Повторений', value: stats.forecast.reduce((count, row) => count + row.count, 0), detail: 'В ближайшие 30 дней' },
+  ]
+  return <Card size="small" className="learning-stat-totals" title={<><BarChartOutlined /> Статистика набора</>}>
+    <dl>{values.map(({ title, value, detail }) => <div key={title}>
+      <dd>{value}</dd><dt>{title}</dt>{detail && <small>{detail}</small>}
+    </div>)}</dl>
+  </Card>
 }

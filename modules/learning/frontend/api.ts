@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRuntime } from '../../../packages/ui/runtime'
-import type { Deck, DeckDetail, Score, Target } from '../contracts'
+import type { Deck, DeckDetail, Score, Statistics, Target } from '../contracts'
 
 export const queryPrefix = ['module', 'learning']
 export const path = 'modules/learning/decks'
@@ -13,6 +13,7 @@ export const localDate = (value: string | null, zone: string) => value
   ? new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone }).format(new Date(value)) : '—'
 
 export function deckRoute(id: string, page = 'decks') {
+  if (page === 'statistics' || page === 'history') return '/modules/learning/decks?deck=' + encodeURIComponent(id) + '&tab=' + page
   return '/modules/learning/' + page + '?deck=' + encodeURIComponent(id)
 }
 export function studyRoute(id: string, mode: 'flash' | 'memory', target: Target) {
@@ -33,6 +34,15 @@ export function useDeck(id: string | null) {
   const runtime = useRuntime()
   return useQuery({ queryKey: [...queryPrefix, 'decks', id, browserZone], enabled: !!id,
     queryFn: () => runtime.request<DeckDetail>(path + '/' + encodeURIComponent(id!) + calendarQuery), refetchInterval: 60000 })
+}
+
+export function useDeckStatistics(id: string | null) {
+  const runtime = useRuntime()
+  return useQuery({
+    queryKey: [...queryPrefix, 'statistics', id, calendarQuery], enabled: !!id,
+    queryFn: () => runtime.request<Statistics>(path + '/' + encodeURIComponent(id!) + '/statistics' + calendarQuery),
+    refetchInterval: 60000,
+  })
 }
 
 export function useChange<T, R>(mutationFn: (value: T) => Promise<R>, completed?: (value: R) => void) {

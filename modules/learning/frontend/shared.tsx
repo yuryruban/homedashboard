@@ -1,18 +1,34 @@
-import { Button, Card, Flex, Statistic, Tag } from 'antd'
+import { App, Button, Card, Flex, Statistic, Tag } from 'antd'
 import { Link, useNavigate } from 'react-router-dom'
-import type { LearningCard, Target } from '../contracts'
-import { deckRoute, studyRoute, sessionRoute } from './api'
+import { useRuntime } from '../../../packages/ui/runtime'
+import type { LearningCard, ListName, StudyResponse, Target } from '../contracts'
+import { browserZone, deckRoute, path, sessionRoute, studyRoute, useChange } from './api'
 
-export function StudyActions({ deck, target, disabled, activeSession }: { deck: string; target: Target; disabled?: boolean; activeSession?: string | null }) {
+export function useQuickStudy(deck: string) {
+  const runtime = useRuntime()
+  const navigate = useNavigate()
+  const { message } = App.useApp()
+  const start = useChange((list: ListName) => runtime.request<Extract<StudyResponse, { mode: 'memory' }>>(
+    path + '/' + deck + '/study', 'POST',
+    { mode: 'memory', target: { kind: 'list', list }, zone: browserZone, replaceActive: true },
+  ), result => navigate(sessionRoute(deck, result.session.id)))
+
+  return (list: ListName, count: number) => ({
+    disabled: !count || start.isPending,
+    loading: start.isPending && start.variables === list,
+    onClick: () => start.mutate(list, { onError: error => message.error(error.message) }),
+  })
+}
+
+export function StudyActions({ deck, target, disabled }: { deck: string; target: Target; disabled?: boolean }) {
   const navigate = useNavigate()
   function action(mode: 'flash' | 'memory') {
-    if (mode === 'memory' && activeSession) return { href: sessionRoute(deck, activeSession) }
     if (disabled) return {}
     const url = studyRoute(deck, mode, target)
     return target.kind === 'selection' ? { onClick: () => navigate(url, { state: { target } }) } : { href: url }
   }
   return <Flex gap={8} wrap>
-    <Button type="primary" disabled={disabled && !activeSession} {...action('memory')}>Запоминание</Button>
+    <Button type="primary" disabled={disabled} {...action('memory')}>Запоминание</Button>
     <Button disabled={disabled} {...action('flash')}>Карточки</Button>
   </Flex>
 }

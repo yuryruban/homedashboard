@@ -1,4 +1,4 @@
-﻿import type { CardContent, ListName, Target } from './contracts'
+import type { CardContent, ListName, Target } from './contracts'
 
 type Schedule = { stage: number; dueDay: string | null }
 export const normalize = (answer: string) => answer.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase()
@@ -33,6 +33,7 @@ export function inList(card: Schedule, list: ListName, today: string): boolean {
     case 'month': return due !== null && due > today && due <= addDays(today, 30)
     case 'learned': return card.stage === 7
     case 'due': return due !== null && due <= today
+    case 'focus': return card.stage === 1 || (due !== null && due <= today)
   }
 }
 
@@ -84,6 +85,7 @@ export function choices(card: CardContent, cards: CardContent[], exercise: numbe
 }
 
 export interface SessionState {
+  target?: Target
   exercise: number
   sequence: number
   selected: number[]

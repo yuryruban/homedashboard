@@ -124,6 +124,9 @@ export class LearningRepository {
   attempt(sessionId: string, sequence: number) {
     return this.db.learningAttempt.findUnique({ where: { sessionId_sequence: { sessionId, sequence } } })
   }
+  errors(sessionId: string) {
+    return this.db.learningAttempt.count({ where: { sessionId, correct: false } })
+  }
   attempts(sessionId: string) {
     return this.db.learningAttempt.findMany({ where: { sessionId }, select: { cardId: true, correct: true, firstAttempt: true } })
   }
@@ -149,6 +152,14 @@ export class LearningRepository {
     await this.db.learningReview.createMany({ data: reviews })
   }
 
+  firstAttempts() {
+    return this.db.learningSession.findMany({ where: { completedAt: { not: null }, mode: 'memory' },
+      select: { deckId: true, attempts: { where: { firstAttempt: true }, select: { correct: true } } } })
+  }
+  answerCounts(deckId: string) {
+    return this.db.learningAttempt.groupBy({ by: ['cardId', 'correct', 'firstAttempt'],
+      where: { session: { deckId, completedAt: { not: null } } }, _count: { _all: true } })
+  }
   finished(deckId: string) {
     return this.db.learningSession.findMany({
       where: { deckId, completedAt: { not: null } },
