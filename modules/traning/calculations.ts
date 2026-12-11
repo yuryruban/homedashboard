@@ -76,12 +76,15 @@ export function startWeek(value: string, monday: boolean) {
 }
 
 export function resultMetrics(result: Result) {
-  const { metrics, sets } = result
-  const weight = sets.reduce((best, set) => Math.max(best, set.weight ?? 0), metrics.weight ?? 0)
-  const reps = sets.length ? sets.reduce((total, set) => total + set.reps, 0) : metrics.reps ?? 0
-  const volume = sets.reduce((total, set) => total + set.reps * (set.weight ?? metrics.weight ?? 0), 0)
+  const { metrics } = result
+  const sets = result.sets.filter(set => set.state === undefined || set.state === 'done')
+  const setWeight = (set: Result['sets'][number]) => set.weight ?? (set.state === undefined ? metrics.weight ?? 0 : 0)
+  const weight = sets.reduce((best, set) => Math.max(best, setWeight(set)),
+    result.sets.some(set => set.state !== undefined) ? 0 : metrics.weight ?? 0)
+  const reps = result.sets.length ? sets.reduce((total, set) => total + set.reps, 0) : metrics.reps ?? 0
+  const volume = sets.reduce((total, set) => total + set.reps * setWeight(set), 0)
   const oneRm = sets.reduce((best, set) => set.reps > 0 && set.reps <= 10
-    ? Math.max(best, (set.weight ?? metrics.weight ?? 0) * (set.reps === 1 ? 1 : 1 + set.reps / 30)) : best, 0)
+    ? Math.max(best, setWeight(set) * (set.reps === 1 ? 1 : 1 + set.reps / 30)) : best, 0)
   const pace = metrics.pace ?? (metrics.distance && metrics.seconds ? metrics.seconds / metrics.distance : 0)
   return {
     weight, reps, volume, oneRm: round(oneRm, 1), sets: sets.length, pace,
@@ -95,7 +98,8 @@ export function history(workouts: Workout[]) {
     const items = new Map(workout.items.map(item => [item.id, item]))
     return workout.results.flatMap(result => {
       const item = items.get(result.itemId)
-      return result.state === 'done' && item ? [{ workout, item, result, values: resultMetrics(result) }] : []
+      return item && (result.state === 'done' || result.sets.some(set => set.state === 'done'))
+        ? [{ workout, item, result, values: resultMetrics(result) }] : []
     })
   }).sort((a, b) => Date.parse(b.workout.startsAt) - Date.parse(a.workout.startsAt))
 }

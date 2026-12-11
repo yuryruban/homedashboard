@@ -11,12 +11,12 @@ import { ProgressPage } from './progress'
 import { TemplatesPage } from './templates'
 import { TemplateBuilderPage } from './template-builder'
 import { Active, Goals, Next, Nutrition, Records, Today, Week, Weight } from './widgets'
-import { root } from './shared'
+import { root, trainingRoute } from './layout'
 
 export const frontend: ModuleFrontend = {
-  routes: { calendar: CalendarPage, exercises: CatalogPage, templates: TemplatesPage, 'template-builder': TemplateBuilderPage,
-    'exercise-view': ExerciseViewPage, 'exercise-editor': ExerciseEditorPage,
-    measurements: MeasurementsPage, progress: ProgressPage, preferences: PreferencesPage },
+  routes: { calendar: trainingRoute(CalendarPage), exercises: trainingRoute(CatalogPage), templates: trainingRoute(TemplatesPage), 'template-builder': trainingRoute(TemplateBuilderPage),
+    'exercise-view': trainingRoute(ExerciseViewPage), 'exercise-editor': trainingRoute(ExerciseEditorPage),
+    measurements: trainingRoute(MeasurementsPage), progress: trainingRoute(ProgressPage), preferences: trainingRoute(PreferencesPage) },
   widgets: { next: Next, today: Today, active: Active, week: Week, weight: Weight, nutrition: Nutrition, records: Records, goals: Goals },
   search: {
     'exercise-search': async (runtime, query) => (await runtime.request<Exercise[]>(root + 'exercises'))

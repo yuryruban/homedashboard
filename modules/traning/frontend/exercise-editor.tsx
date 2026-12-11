@@ -1,3 +1,4 @@
+import { TrainingLayout } from './layout'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useRuntime } from '../../../packages/ui/runtime'
@@ -6,8 +7,8 @@ import { CameraOutlined, UploadOutlined } from '@ant-design/icons'
 import { defaultMetrics, muscleName, muscleTree, sportCategories } from '../classification'
 import { exercise as schema } from '../contracts'
 import type { Exercise } from '../contracts'
-import { DataState, Empty, Screen, options, parseVideo, root, sportNames, useData, useWrite } from './shared'
-import { ExercisePhoto, MuscleMap, difficulties, kinds, labelsOptions, metricOptions, photoUrl, useLibraryTheme } from './exercise-library'
+import { DataState, Empty, options, parseVideo, root, sportNames, useData, useWrite } from './shared'
+import { ExercisePhoto, MuscleMap, difficulties, kinds, labelsOptions, metricOptions, photoUrl } from './exercise-library'
 import { normal, useStored } from './template-tools'
 
 export function blankExercise(sport: Exercise['sport'] = 'strength'): Exercise {
@@ -94,7 +95,6 @@ export function ExerciseForm({ initial, draftKey, catalog, onSaved, onCancel, in
   const [moreUrl, setMoreUrl] = useState(false)
   const [drag, setDrag] = useState(false)
   const save = useWrite<Exercise>('exercises')
-  const colors = useLibraryTheme()
   const set = <K extends keyof Exercise,>(field: K, next: Exercise[K]) => setValue({ ...value, [field]: next })
   const categoryChoices = sportCategories[value.sport] ?? []
   const needsMuscle = ['strength', 'functional'].includes(value.sport)
@@ -156,7 +156,7 @@ export function ExerciseForm({ initial, draftKey, catalog, onSaved, onCancel, in
   const textarea = (field: 'description' | 'benefit' | 'setup' | 'technique' | 'mistakes' | 'breathing', label: string) =>
     <label key={field}>{label}<Input.TextArea maxLength={5000} autoSize={{ minRows: 2 }} value={value[field]} onChange={event => set(field, event.target.value)} /></label>
   const imageOrEmpty = (image?: string) => image && photoUrl(image) ? <img alt="" src={photoUrl(image)} loading="lazy" className="exercise-thumb" /> : null
-  return <div className="exercise-editor exercise-library" style={colors}>
+  return <div className="exercise-editor exercise-library">
     <div className="exercise-editor-actions">
       <Typography.Text type="secondary" role="status">Черновик сохраняется на устройстве</Typography.Text>
       <Button onClick={onCancel}>Назад</Button>
@@ -253,13 +253,13 @@ export function ExerciseEditorPage() {
   const existing = catalog.data?.find(item => item.id === id)
   const close = () => navigate('/' + root + 'exercises')
   const editing = !!params.get('exercise')
-  return <Screen route="exercise-editor" compact actions={<Link to={'/' + root + 'exercises'}>К каталогу</Link>}>
+  return <TrainingLayout route="exercise-editor" actions={<Link to={'/' + root + 'exercises'}>К каталогу</Link>}>
     <DataState query={catalog} />
     {catalog.data && id && !existing && <Empty text="Упражнение не найдено" />}
     {catalog.data && (!id || existing) && <ExerciseForm key={params.toString()} catalog={catalog.data}
       draftKey={'traning.exercise-draft.' + (editing ? id : id ? 'copy-' + id : 'new')}
       initial={existing ? editing ? existing : copiedExercise(existing) : blankExercise()} onCancel={close}
       onSaved={value => navigate('/' + root + 'exercise-view?exercise=' + value.id)} />}
-  </Screen>
+  </TrainingLayout>
 }
 

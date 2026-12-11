@@ -1,25 +1,25 @@
+import { TrainingDrawer, TrainingLayout } from './layout'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Button, Card, Collapse, Drawer, Flex, Tag, Typography, theme } from 'antd'
+import { Button, Card, Collapse, Flex, Tag, Typography, theme } from 'antd'
 import { CalendarOutlined, EditOutlined, PlusOutlined, StarFilled, StarOutlined } from '@ant-design/icons'
 import { localDate } from '../calculations'
 import type { Exercise, Metric, Workout } from '../contracts'
-import { DataState, Empty, Screen, Sport, metricNames, planSummary, root, unit, factor, useData, usePrefs, useWrite } from './shared'
-import { ExercisePhoto, MuscleMap, MuscleTags, difficulties, kinds, photoUrl, useExerciseHistory, useLibraryTheme } from './exercise-library'
+import { DataState, Empty, Sport, metricNames, planSummary, root, unit, factor, useData, usePrefs, useWrite } from './shared'
+import { ExercisePhoto, MuscleMap, MuscleTags, difficulties, kinds, photoUrl, useExerciseHistory } from './exercise-library'
 
 export function ExerciseDetails({ value, close }: { value?: Exercise; close: () => void }) {
-  return <Drawer open={!!value} title={value?.name} onClose={close} destroyOnHidden size="min(650px, 100vw)">
+  return <TrainingDrawer open={!!value} title={value?.name} onClose={close} destroyOnHidden size="min(650px, 100vw)">
     {value && <ExerciseDetailsBody key={value.id} value={value} />}
-  </Drawer>
+  </TrainingDrawer>
 }
 export function ExerciseDetailsBody({ value, full }: { value: Exercise; full?: boolean }) {
   const [playing, setPlaying] = useState(false)
-  const colors = useLibraryTheme()
   const technique = [
     ['Исходное положение', value.setup], ['Последовательность движений', value.technique],
     ['Дыхание', value.breathing], ['Распространённые ошибки', value.mistakes],
   ] as const
-  return <div className={'exercise-library exercise-detail ' + (full ? 'exercise-detail-full' : '')} style={colors}>
+  return <div className={'exercise-library exercise-detail ' + (full ? 'exercise-detail-full' : '')}>
     <section className="exercise-detail-overview">
       <div className="exercise-detail-media">
         <ExercisePhoto value={value} />
@@ -120,7 +120,7 @@ export function ExerciseViewPage() {
   const change = useWrite('exercise-batch')
   const item = catalog.data?.find(value => value.id === id)
   const active = workouts.data?.find(workout => workout.status === 'active')
-  return <Screen route="exercise-view" compact actions={<Link to={'/' + root + 'exercises'}>К каталогу</Link>}>
+  return <TrainingLayout route="exercise-view" actions={<Link to={'/' + root + 'exercises'}>К каталогу</Link>}>
     <DataState query={catalog} />
     {catalog.data && !item && <Empty text="Упражнение не найдено" />}
     {item && <>
@@ -138,6 +138,6 @@ export function ExerciseViewPage() {
       </Card>
       <ExerciseDetailsBody key={item.id} value={item} full />
     </>}
-  </Screen>
+  </TrainingLayout>
 }
 

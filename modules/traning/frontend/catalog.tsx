@@ -1,15 +1,16 @@
+import { TrainingDialog, TrainingDrawer, TrainingLayout, TrainingMenu, TrainingToolbar } from './layout'
 import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, App, Badge, Button, Checkbox, Drawer, Dropdown, Flex, Input, Modal, Segmented, Select, Tabs, Tag, Typography } from 'antd'
+import { Alert, App, Badge, Button, Checkbox, Flex, Grid, Input, Modal, Segmented, Select, Tabs, Tag, Typography } from 'antd'
 import { AppstoreOutlined, BarsOutlined, FilterOutlined, MoreOutlined, PlusOutlined, PushpinFilled, StarFilled, StarOutlined } from '@ant-design/icons'
 import type { Exercise, Workout } from '../contracts'
 import { muscleGroup } from '../classification'
 import { encodePhoto, VisualMuscles } from './exercise-editor'
 import { ExerciseDetails } from './exercise-details'
 import { DragHandle, reorder } from './routine-controls'
-import { DataState, Empty, Screen, Sport, download, options, root, sportNames, useData, useWrite } from './shared'
+import { DataState, Empty, Sport, download, options, root, sportNames, useData, useWrite } from './shared'
 import { ExerciseCategories, ExerciseFilters, ExercisePhoto, MuscleTags, difficulties, initialFilters, isBuiltin, kinds, labelsOptions,
-  metricOptions, photoUrl, sortLabels, sportsNav, useExerciseHistory, useLibrary, useLibraryTheme } from './exercise-library'
+  metricOptions, photoUrl, sortLabels, sportsNav, useExerciseHistory, useLibrary } from './exercise-library'
 import type { Filters } from './exercise-library'
 import { useStored } from './template-tools'
 
@@ -46,6 +47,7 @@ async function portablePhotos(rows: Exercise[]) {
 }
 
 export function CatalogPage() {
+  const desktop = Grid.useBreakpoint().md
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const catalog = useData<Exercise[]>('exercises')
@@ -69,8 +71,8 @@ export function CatalogPage() {
   const preview = useWrite<Review>('catalog-preview', 'POST')
   const load = useWrite<Review>('catalog-import', 'POST')
   const clearCatalog = useWrite<{ count: number }>('catalog-clear', 'POST')
-  const colors = useLibraryTheme()
-  const { modal, message } = App.useApp()
+  const { message } = App.useApp()
+  const [modal, modalHolder] = Modal.useModal()
   const list = catalog.data ?? []
   const visible = useLibrary(catalog.data, state.filters, usage, state.tab, state.sort)
   const legacy = list.find(item => item.id === params.get('exercise'))
@@ -132,22 +134,26 @@ export function CatalogPage() {
   }
   const chosen = list.filter(item => selected.includes(item.id))
   const openDetails = (id: string) => navigate('/' + root + 'exercise-view?exercise=' + id)
-  return <Screen route="exercises" actions={
+  const display = <>
+    <Select aria-label="Сортировка упражнений" value={state.sort} options={options(sortLabels)} onChange={sort => change({ ...state, sort })} />
+    <Segmented<State['view']> aria-label="Режим отображения" value={state.view} onChange={view => change({ ...state, view })} options={[
+      { value: 'cards', icon: <AppstoreOutlined />, label: 'Карточки' }, { value: 'list', icon: <BarsOutlined />, label: 'Список' },
+      { value: 'groups', label: 'Группы' },
+    ]} />
+  </>
+  return <TrainingLayout route="exercises" actions={
     <Button type="primary" icon={<PlusOutlined />} aria-label="Добавить упражнение"
       onClick={() => navigate('/' + root + 'exercise-editor')}>Добавить упражнение</Button>
   }>
-    <div className="exercise-library" style={colors}>
-      <div className="exercise-library-toolbar">
+    {modalHolder}
+    <div className="exercise-library">
+      <TrainingToolbar sticky>
         <Input.Search aria-label="Поиск упражнений" placeholder="Название, мышцы, оборудование или тег" allowClear value={state.filters.q}
           onChange={event => setFilters({ ...state.filters, q: event.target.value })} />
         <Flex gap={5} wrap align="center">
           <Button icon={<FilterOutlined />} aria-label={'Фильтры' + (activeFilters.length ? ' · ' + activeFilters.length : '')} onClick={() => setFiltersOpen(true)}>Фильтры{activeFilters.length ? ' · ' + activeFilters.length : ''}</Button>
-          <Select aria-label="Сортировка упражнений" value={state.sort} options={options(sortLabels)} onChange={sort => change({ ...state, sort })} />
-          <Segmented<State['view']> aria-label="Режим отображения" value={state.view} onChange={view => change({ ...state, view })} options={[
-            { value: 'cards', icon: <AppstoreOutlined />, label: 'Карточки' }, { value: 'list', icon: <BarsOutlined />, label: 'Список' },
-            { value: 'groups', label: 'Группы' },
-          ]} />
-          <Dropdown trigger={['click']} menu={{ items: [
+          {desktop && display}
+          <TrainingMenu label="Действия каталога" menu={{ items: [
             { key: 'choose', label: selecting ? 'Завершить выбор' : 'Выбрать упражнения' },
             { key: 'import', label: 'Импорт JSON' },
             { key: 'all', label: 'Экспорт всего каталога' },
@@ -173,17 +179,17 @@ export function CatalogPage() {
             const rows = key === 'selection' ? chosen : key === 'mine' ? list.filter(item => !isBuiltin(item.id))
               : key === 'favorite' ? list.filter(item => item.favorite) : key === 'new' ? list.filter(item => !isBuiltin(item.id) && !exported.includes(item.id)) : list
             void exportRows(rows)
-          } }}><Button icon={<MoreOutlined />} aria-label="Действия каталога" /></Dropdown>
+          } }}><Button icon={<MoreOutlined />} aria-label="Действия каталога" /></TrainingMenu>
         </Flex>
-      </div>
+      </TrainingToolbar>
       <div className="exercise-catalog-count"><Typography.Text type="secondary">Всего {list.length} · найдено {visible.length}</Typography.Text></div>
       <Tabs activeKey={state.tab} onChange={tab => change({ ...state, tab: tab as State['tab'], sort: tab === 'recent' ? 'last' : state.sort })}
         items={options(tabs).map(({ value, label }) => ({ key: value, label }))} />
-      <div className="exercise-categories exercise-sports" aria-label="Виды спорта">
+      {desktop && <><div className="exercise-categories exercise-sports" aria-label="Виды спорта">
         {options(sportsNav).map(({ value, label }) => <button type="button" key={value} aria-pressed={(state.filters.sport ?? 'all') === value}
           onClick={() => setFilters({ ...state.filters, sport: value, muscles: undefined, category: undefined })}>{label}</button>)}
       </div>
-      <ExerciseCategories filters={state.filters} onChange={setFilters} />
+      <ExerciseCategories filters={state.filters} onChange={setFilters} /></>}
       {!!activeFilters.length && <Flex gap={4} align="center" wrap>
         {activeFilters.map(({ field, value, label }) => <Tag closable key={field + value} onClose={event => {
           event.preventDefault()
@@ -222,7 +228,7 @@ export function CatalogPage() {
               <Button type="text" title={item.favorite ? 'Убрать из избранного' : 'В избранное'}
                 aria-label={(item.favorite ? 'Убрать из избранного: ' : 'В избранное: ') + item.name}
                 icon={item.favorite ? <StarFilled /> : <StarOutlined />} onClick={() => update([item.id], { favorite: !item.favorite })} />
-              <Dropdown trigger={['click']} menu={{ items: [
+              <TrainingMenu label={item.name} menu={{ items: [
                 { key: 'edit', label: 'Редактировать' }, { key: 'copy', label: 'Копировать' },
                 { key: 'pin', label: item.pinRank == null ? 'Закрепить' : 'Открепить', disabled: item.archived },
                 ...(index >= 0 ? [
@@ -240,7 +246,7 @@ export function CatalogPage() {
                 }
                 if (key === 'archive') update([item.id], { archived: !item.archived })
                 if (key === 'delete') remove([item.id])
-              } }}><Button type="text" icon={<MoreOutlined />} aria-label={'Действия: ' + item.name} /></Dropdown>
+              } }}><Button type="text" icon={<MoreOutlined />} aria-label={'Действия: ' + item.name} /></TrainingMenu>
             </div>
             <div className="exercise-card-content">
               <button type="button" className="exercise-card-title" onClick={() => openDetails(item.id)}>
@@ -254,19 +260,22 @@ export function CatalogPage() {
         })}</div>
       </section>)}
       {visible.length > limit && <Button block onClick={() => setLimit(limit + 30)}>Показать ещё ({visible.length - limit})</Button>}
-      <Drawer open={filtersOpen} title={<Badge count={activeFilters.length} offset={[12, 0]}>Фильтры упражнений</Badge>}
-        placement={typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches ? 'bottom' : 'right'}
-        size={typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches ? '84dvh' : 'min(520px, 100vw)'}
+      <TrainingDrawer open={filtersOpen} title={<Badge count={activeFilters.length} offset={[12, 0]}>Фильтры упражнений</Badge>}
+        size="min(520px, 100vw)" mobileSize="84dvh"
         onClose={() => setFiltersOpen(false)} footer={<Button type="primary" block onClick={() => setFiltersOpen(false)}>Показать {visible.length}</Button>}>
-        <div className="exercise-library" style={colors}><ExerciseFilters rows={list} filters={state.filters} onChange={setFilters} reset={() => setFilters(initialFilters)} /></div>
-      </Drawer>
-      {bulk && <Modal open title={bulk === 'muscle' ? 'Изменить основные мышцы' : 'Изменить категорию'}
+        <div className="exercise-library">
+          {!desktop && <><div className="training-filter-stack">{display}</div>
+            <ExerciseCategories filters={state.filters} onChange={setFilters} /></>}
+          <ExerciseFilters rows={list} filters={state.filters} onChange={setFilters} reset={() => setFilters(initialFilters)} />
+        </div>
+      </TrainingDrawer>
+      {bulk && <TrainingDialog open title={bulk === 'muscle' ? 'Изменить основные мышцы' : 'Изменить категорию'}
         okText="Применить" cancelText="Отмена" confirmLoading={batch.isPending} onCancel={() => setBulk(undefined)}
         onOk={() => update(selected, bulk === 'muscle' ? { primary: bulkMuscles } : { category: category.trim() || null }, () => setBulk(undefined))}>
-        {bulk === 'muscle' ? <div style={colors}><VisualMuscles value={bulkMuscles} onChange={setBulkMuscles} /></div> : <Input maxLength={80} value={category}
+        {bulk === 'muscle' ? <div><VisualMuscles value={bulkMuscles} onChange={setBulkMuscles} /></div> : <Input maxLength={80} value={category}
           aria-label="Новая категория" onChange={event => setCategory(event.target.value)} />}
-      </Modal>}
-      <Modal open={importing} title="Импорт упражнений" onCancel={() => setImporting(false)} cancelText="Закрыть" okText="Импортировать"
+      </TrainingDialog>}
+      <TrainingDialog open={importing} title="Импорт упражнений" onCancel={() => setImporting(false)} cancelText="Закрыть" okText="Импортировать"
         confirmLoading={load.isPending} okButtonProps={{ disabled: !review || !!review.report.errors.length }}
         onOk={() => review && load.mutate({ ...review.source, updateExisting }, { onSuccess: result => {
           void message.success('Добавлено ' + result.count + ' · обновлено ' + result.updates.length); setImporting(false)
@@ -284,9 +293,9 @@ export function CatalogPage() {
             <Typography.Text type="secondary">Встроенные в JSON изображения переносятся вместе с упражнениями.</Typography.Text>
           </>}
         </Flex>
-      </Modal>
+      </TrainingDialog>
       <ExerciseDetails value={legacy} close={() => setParams({}, { replace: true })} />
     </div>
-  </Screen>
+  </TrainingLayout>
 }
 

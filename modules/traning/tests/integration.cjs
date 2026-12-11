@@ -91,7 +91,9 @@ test('Training HTTP diary, outbox, import validation, revisions and module lifec
   const other = { ...entry, id: randomUUID(), exercise: original }
   const done = { ...active, status: 'completed', runningSince: undefined, finishedAt: endsAt, elapsed: 1300,
     items: [other, entry], results: [{ itemId: entry.id, state: 'done', note: 'Хорошо',
-      metrics: { weight: 55 }, sets: [{ reps: 8 }, { reps: 5, weight: 60 }] }] }
+      workingWeight: 70, metrics: { weight: 55, restSeconds: 90 },
+      sets: [{ reps: 8 }, { id: randomUUID(), state: 'done', reps: 5, weight: 60, restSeconds: 132 },
+        { id: randomUUID(), state: 'skipped', reps: 12, weight: 80 }] }] }
   const saved = await write('workouts', done)
   assert.ok(saved.records.some(value => value.includes('60 кг')))
   assert.equal((await write('workouts', done)).workout.revision, saved.workout.revision)

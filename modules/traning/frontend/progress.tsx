@@ -1,12 +1,13 @@
+import { TrainingFilters, TrainingHistory, TrainingLayout } from './layout'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, Card, Flex, Input, Progress, Segmented, Select, Statistic, Table, Typography, theme } from 'antd'
+import { Button, Card, Flex, Input, Progress, Segmented, Select, Statistic, Typography, theme } from 'antd'
 import { addDays, history, localDate, records, startWeek, weightProgress } from '../calculations'
 import type { Measured } from '../calculations'
 import type { Exercise, Settings, Workout } from '../contracts'
 import { matchesMuscle, muscleGroup } from '../classification'
 import { calculationLabels, measureLabels } from './parameters'
-import { DataState, Empty, Screen, factor, options, sportNames, unit, useData, usePrefs } from './shared'
+import { DataState, Empty, factor, options, sportNames, unit, useData, usePrefs } from './shared'
 
 const periods = { week: 'Неделя', month: 'Месяц', quarter: '3 месяца', half: '6 месяцев', year: 'Год', all: 'Всё время', custom: 'Свой период' }
 const buckets = { day: 'По дням', week: 'По неделям', month: 'По месяцам' }
@@ -18,7 +19,7 @@ const met: Partial<Record<Exercise['sport'], number>> = { strength: 3.5, functio
 const asOptions = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'ru')).map(value => ({ label: value, value }))
 type MetricProps = { label: string; value: string | number | null; unit?: string }
 function Metrics({ values }: { values: MetricProps[] }) {
-  return <Flex gap={22} wrap>{values.map(value => <Statistic key={value.label} title={value.label} value={value.value ?? '—'} suffix={value.value === null ? undefined : value.unit} />)}</Flex>
+  return <div className="training-metrics">{values.map(value => <Statistic key={value.label} title={value.label} value={value.value ?? '—'} suffix={value.value === null ? undefined : value.unit} />)}</div>
 }
 function Chart({ values, title, suffix }: { values: { label: string; value: number }[]; title: string; suffix: string }) {
   const { token } = theme.useToken()
@@ -113,14 +114,13 @@ export function ProgressPage() {
     const primary = [...new Set(row.item.exercise.primary.map(muscleGroup))]
     for (const muscle of primary) muscleVolume.set(muscle, (muscleVolume.get(muscle) ?? 0) + row.values.volume / primary.length)
   }
-  return <Screen route="progress">
+  function resultLabel({ weight, reps, distance, rounds, seconds }: (typeof rows)[number]['values']) {
+    return [weight && K(weight, 'weight') + ' ' + U('weight'), reps && reps + ' повт.', distance && K(distance, 'distance') + ' ' + U('distance'),
+      rounds && rounds + ' раунд.', seconds && seconds + ' с'].filter(Boolean).join(' · ') || 'Отмечено выполненным'
+  }
+  return <TrainingLayout route="progress">
     <DataState query={workouts} /><DataState query={measurements} />
-    <Card size="small"><Flex gap={8} wrap align="center">
-      <Select aria-label="Период" value={period} onChange={setPeriod} options={options(periods)} />
-      {period === 'custom' && <>
-        <Input aria-label="Начало периода" type="date" value={customStart} onChange={event => setStart(event.target.value)} style={{ width: 145 }} />
-        <Input aria-label="Конец периода" type="date" value={customEnd} onChange={event => setEnd(event.target.value)} style={{ width: 145 }} />
-      </>}
+    <TrainingFilters active={[sport, exercise, muscle, training].filter(Boolean).length} filters={<>
       <Select allowClear aria-label="Вид спорта" placeholder="Вид спорта" value={sport} onChange={setSport} options={options(sportNames)} />
       <Select allowClear showSearch optionFilterProp="label" aria-label="Упражнение" placeholder="Упражнение" value={exercise} onChange={setExercise}
         style={{ width: 190 }} options={exerciseOptions} />
@@ -129,7 +129,13 @@ export function ProgressPage() {
       <Select allowClear showSearch optionFilterProp="label" aria-label="Тренировка" placeholder="Тренировка" value={training} onChange={setTraining}
         style={{ width: 190 }} options={asOptions(all.map(row => row.name))} />
       <Button onClick={() => { setSport(undefined); setExercise(undefined); setMuscle(undefined); setTraining(undefined) }}>Сбросить фильтры</Button>
-    </Flex></Card>
+    </>}>
+      <Select aria-label="Период" value={period} onChange={setPeriod} options={options(periods)} />
+      {period === 'custom' && <>
+        <Input aria-label="Начало периода" type="date" value={customStart} onChange={event => setStart(event.target.value)} style={{ width: 145 }} />
+        <Input aria-label="Конец периода" type="date" value={customEnd} onChange={event => setEnd(event.target.value)} style={{ width: 145 }} />
+      </>}
+    </TrainingFilters>
     {workouts.data && !current.length && <Empty text="За этот период тренировок нет" />}
     <Card size="small" title="Общая статистика">
       <Metrics values={[
@@ -198,15 +204,16 @@ export function ProgressPage() {
         }))} suffix={metric === 'active' ? 'мин' : '/ 10'} />)}</div>
     </>}
     {!!recent.length && <Card size="small" title="Персональные рекорды"><Typography.Text>{recent.join(' · ')}</Typography.Text></Card>}
-    {!!rows.length && <Table rowKey={row => row.workout.id + row.item.id} dataSource={rows} pagination={{ pageSize: 12 }} scroll={{ x: 690 }}
+    {!!rows.length && <TrainingHistory rows={rows} rowKey={row => row.workout.id + row.item.id} tableWidth={690} label="История результатов"
+      mobileCard={row => <Flex vertical gap={4}>
+        <Typography.Text strong>{row.item.exercise.name}</Typography.Text>
+        <Typography.Text>{resultLabel(row.values)}</Typography.Text>
+        <Typography.Text type="secondary">{dayOf(row.workout)} · {row.workout.name}</Typography.Text>
+      </Flex>}
       columns={[
         { title: 'Дата', render: (_, row) => dayOf(row.workout) },
         { title: 'Тренировка', render: (_, row) => row.workout.name }, { title: 'Упражнение', render: (_, row) => row.item.exercise.name },
-        { title: 'Результат', render: (_, row) => {
-          const { weight, reps, distance, rounds, seconds } = row.values
-          return [weight && K(weight, 'weight') + ' ' + U('weight'), reps && reps + ' повт.', distance && K(distance, 'distance') + ' ' + U('distance'),
-            rounds && rounds + ' раунд.', seconds && seconds + ' с'].filter(Boolean).join(' · ') || 'Отмечено выполненным'
-        } },
+        { title: 'Результат', render: (_, row) => resultLabel(row.values) },
       ]} />}
     <Card size="small" title="Физические параметры">
       <Select aria-label="Физический параметр" value={physical} options={options(physicalLabels)} onChange={setPhysical} style={{ minWidth: 220 }} />
@@ -216,5 +223,5 @@ export function ProgressPage() {
       const value = row[physical as keyof Measured] ?? row.calculated[physical as keyof Measured['calculated']]
       return typeof value === 'number' ? [{ label: row.day, value }] : []
     })} suffix="" />
-  </Screen>
+  </TrainingLayout>
 }

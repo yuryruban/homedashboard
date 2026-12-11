@@ -1,12 +1,12 @@
+import { TrainingDrawer } from './layout'
 import { useEffect, useState } from 'react'
-import type { CSSProperties } from 'react'
-import { Button, Checkbox, Collapse, Drawer, Flex, Input, Select, Tag, Typography } from 'antd'
+import { Button, Checkbox, Collapse, Flex, Input, Select, Tag, Typography } from 'antd'
 import { CheckOutlined, PlusOutlined, StarFilled, StarOutlined } from '@ant-design/icons'
 import type { Entry, Exercise, Settings, Workout } from '../contracts'
 import { muscleGroup } from '../classification'
 import { ExerciseDetailsBody } from './exercise-details'
 import { ExerciseForm, blankExercise } from './exercise-editor'
-import { ExerciseCategories, ExercisePhoto, MuscleTags, difficulties, kinds, labelsOptions, useExerciseHistory, useLibrary, useLibraryTheme } from './exercise-library'
+import { ExerciseCategories, ExercisePhoto, MuscleTags, difficulties, kinds, labelsOptions, useExerciseHistory, useLibrary } from './exercise-library'
 import type { Filters } from './exercise-library'
 import { DragHandle } from './routine-controls'
 import { DataState, Empty, options, sportNames, useData, useWrite, planSummary } from './shared'
@@ -21,7 +21,6 @@ export function ExercisePicker({ sport, prefs, items, replace, scope, onAdd, onC
   onAdd: (exercises: Exercise[], before?: string) => void; onCancel?: () => void
 }) {
   const catalog = useData<Exercise[]>('exercises')
-  const colors = useLibraryTheme()
   const workouts = useData<Workout[]>('workouts')
   const usage = useExerciseHistory(workouts.data)
   const favorite = useWrite('exercise-batch')
@@ -56,9 +55,7 @@ export function ExercisePicker({ sport, prefs, items, replace, scope, onAdd, onC
     onAdd((catalog.data ?? []).filter(value => !value.archived && ids.has(value.id)))
     setChosen([])
   }
-  return <div className="traning-picker" style={{ ...colors, '--work-card': colors['--lib-pane' as keyof typeof colors],
-    '--work-border': colors['--lib-line' as keyof typeof colors], '--work-primary': colors['--lib-accent' as keyof typeof colors],
-    '--work-tint': colors['--lib-tint' as keyof typeof colors], '--work-soft': colors['--lib-bg' as keyof typeof colors] } as CSSProperties}>
+  return <div className="traning-picker">
     <div hidden={!!detail || !!creating}>
       <div className="traning-picker-tools">
         <Flex align="center" justify="space-between" gap={6} wrap>
@@ -140,9 +137,9 @@ export function ExercisePicker({ sport, prefs, items, replace, scope, onAdd, onC
   </div>
 }
 export function ExerciseDrawer({ open, onClose, ...props }: { open: boolean; onClose: () => void } & Parameters<typeof ExercisePicker>[0]) {
-  return <Drawer open={open} onClose={onClose} title={props.replace ? 'Заменить упражнение' : 'Добавить упражнения'}
+  return <TrainingDrawer open={open} onClose={onClose} title={props.replace ? 'Заменить упражнение' : 'Добавить упражнения'}
     className="traning-exercise-drawer" size="min(600px, 100vw)" styles={{ body: { padding: 12 } }}>
     <ExercisePicker {...props} onAdd={(items, before) => { props.onAdd(items, before); onClose() }} />
-  </Drawer>
+  </TrainingDrawer>
 }
 

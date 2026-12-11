@@ -1,15 +1,15 @@
+import { TrainingLayout, TrainingMenu } from './layout'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, App, Button, Checkbox, Collapse, Dropdown, Flex, Grid, Input, InputNumber, Progress, Select, Tag, Typography, theme } from 'antd'
+import { Alert, App, Button, Checkbox, Collapse, Flex, Grid, Input, InputNumber, Progress, Select, Tag, Typography } from 'antd'
 import { ArrowDownOutlined, ArrowLeftOutlined, ArrowUpOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
 import type { Entry, Exercise, Plan, Settings, Template, Workout } from '../contracts'
 import { template } from '../contracts'
 import { ExerciseDetails } from './catalog'
 import { ExerciseDrawer, ExercisePicker, Thumbnail } from './exercise-picker'
 import { blankTemplate, DragHandle, reorder, replaceEntry, snapshot } from './routine-controls'
-import { DataState, Empty, Numbers, Screen, fieldsFor, options, planSummary, root, sportNames, useData, usePrefs, useWrite } from './shared'
+import { DataState, Empty, Numbers, fieldsFor, options, planSummary, root, sportNames, useData, usePrefs, useWrite } from './shared'
 import { recentPlans, summarize, useStored } from './template-tools'
-import type { CSSProperties } from 'react'
 
 const quick = [[2, 12], [3, 8], [3, 10], [3, 12], [4, 6], [4, 8], [4, 10], [4, 12]] as const
 const bulkKeys = ['sets', 'reps', 'restSeconds'] as const
@@ -21,17 +21,16 @@ export function TemplateBuilderPage() {
   const templates = useData<Template[]>('templates')
   const preferences = usePrefs()
   const existing = templates.data?.find(value => value.id === id)
-  return <Screen route="template-builder" compact actions={<Link aria-label="К шаблонам" to={'/' + root + 'templates'}><ArrowLeftOutlined /> К шаблонам</Link>}>
+  return <TrainingLayout route="template-builder" actions={<Link aria-label="К шаблонам" to={'/' + root + 'templates'}><ArrowLeftOutlined /> К шаблонам</Link>}>
     <DataState query={preferences} />
     {id && <DataState query={templates} />}
     {id && templates.data && !existing && <Empty text="Шаблон не найден" />}
     {preferences.data && (!id || existing) && <Builder key={id ?? 'new'} existing={existing} prefs={preferences.data} />}
-  </Screen>
+  </TrainingLayout>
 }
 
 function Builder({ existing, prefs }: { existing?: Template; prefs: Settings }) {
   const { message } = App.useApp()
-  const { token } = theme.useToken()
   const desktop = Grid.useBreakpoint().lg
   const navigate = useNavigate()
   const draftsKey = 'traning.builder.' + (existing?.id ?? 'new')
@@ -110,10 +109,7 @@ function Builder({ existing, prefs }: { existing?: Template; prefs: Settings }) 
   }
   const picker = { sport: value.sport, prefs, items: value.items, replace: replacement, onAdd: add }
   const duration = draft.automatic ? Math.max(1, Math.min(1440, summary.minutes || value.minutes)) : value.minutes
-  return <div className="traning-workspace" style={{
-    '--work-card': token.colorBgContainer, '--work-border': token.colorBorderSecondary, '--work-soft': token.colorFillQuaternary,
-    '--work-primary': token.colorPrimary, '--work-tint': token.colorPrimaryBg, '--work-muted': token.colorTextSecondary,
-  } as CSSProperties}>
+  return <div className="traning-workspace">
     <section className="traning-workspace-toolbar" aria-label="Параметры шаблона">
       <label className="traning-builder-name"><span>Название</span><Input maxLength={160} aria-label="Название шаблона"
         value={value.name} placeholder="Название тренировки" onChange={event => update({ ...value, name: event.target.value })} /></label>
@@ -176,7 +172,7 @@ function Builder({ existing, prefs }: { existing?: Template; prefs: Settings }) 
                   <button type="button" className="traning-picker-title" onClick={() => setDetail(item.exercise)}>{item.exercise.name}</button>
                   <Typography.Text type="secondary">{item.exercise.primary.join(', ')}</Typography.Text>
                 </div>
-                <Dropdown trigger={['click']} menu={{ items: [
+                <TrainingMenu label={item.exercise.name} menu={{ items: [
                   { key: 'replace', label: 'Заменить', icon: <EditOutlined /> },
                   { key: 'copy', label: 'Копировать' },
                   { key: 'up', label: 'Переместить выше', icon: <ArrowUpOutlined />, disabled: index === 0 },
@@ -189,7 +185,7 @@ function Builder({ existing, prefs }: { existing?: Template; prefs: Settings }) 
                   if (key === 'up' || key === 'down') setItems(reorder(value.items, item.id, value.items[index + (key === 'up' ? -1 : 1)].id))
                   if (key === 'technique') setDetail(item.exercise)
                   if (key === 'remove') remove(item, index)
-                } }}><Button type="text" aria-label={'Действия с упражнением: ' + item.exercise.name} icon={<MoreOutlined />} /></Dropdown>
+                } }}><Button type="text" aria-label={'Действия с упражнением: ' + item.exercise.name} icon={<MoreOutlined />} /></TrainingMenu>
               </div>
               <Numbers fields={fields.slice(0, 4)} value={item.plan} onChange={plan => updateItem({ ...item, plan })} prefs={prefs} />
               {last && <Flex className="traning-builder-recent" gap={8} align="center" wrap>

@@ -22,13 +22,14 @@ export function DesignProvider({ dark, children }: { dark: boolean; children: Re
       Card: { bodyPadding: 22 }, Button: { controlHeight: 36 }, Input: { controlHeight: 38 } },
   }}>{children}</ConfigProvider>
 }
-export function Page({ title, description, actions, children }: {
-  title: string; description?: string; actions?: ReactNode; children: ReactNode
+export function Page({ title, titleIcon, description, actions, children }: {
+  title: string; titleIcon?: ReactNode; description?: string; actions?: ReactNode; children: ReactNode
 }) {
+  const heading = <div><Typography.Title level={1}>{title}</Typography.Title>
+    {description && <Typography.Paragraph type="secondary">{description}</Typography.Paragraph>}</div>
   return <section className="page">
     <div className="page-heading">
-      <div><Typography.Title level={1}>{title}</Typography.Title>
-        {description && <Typography.Paragraph type="secondary">{description}</Typography.Paragraph>}</div>
+      {titleIcon ? <Flex align="center" gap={16}>{titleIcon}{heading}</Flex> : heading}
       {actions && <Flex wrap gap={8}>{actions}</Flex>}
     </div>
     {children}

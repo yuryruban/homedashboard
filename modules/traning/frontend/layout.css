@@ -1,0 +1,158 @@
+:where(.training-layout, .training-panel, .training-dialog, .workout-mode) {
+  --training-surface: #1b2234;
+  --training-raised: #232c41;
+  --training-border: #303b54;
+  --training-muted: #b2bed8;
+  --training-blue: #72aaff;
+  --training-green: #48d49a;
+  --training-purple: #ac82ff;
+  --training-background: #121725;
+  --training-tint: #243752;
+  --training-link: var(--training-blue);
+  --training-radius: 18px;
+}
+
+.training-layout {
+  position: relative;
+  min-width: 0;
+  padding: 13px 10px 18px;
+  margin: -10px -6px 0;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 30% 0, #181f31, var(--training-background) 72%);
+  color: #f5f7ff;
+}
+.training-layout .page-heading { gap: 8px; margin-bottom: 14px; justify-content: flex-end; }
+.training-layout .page-heading > :first-child { min-width: 0; flex: 1 1 100%; gap: 12px !important; }
+.training-layout .page-heading > :last-child { min-width: 0; max-width: 100%; }
+.training-layout .page-heading h1.ant-typography { font-size: clamp(24px, 5vw, 36px); overflow-wrap: anywhere; }
+.training-layout .page-heading h1 + div.ant-typography { margin-top: 4px; line-height: 1.35; }
+.training-brand {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 50px;
+  aspect-ratio: 1;
+  border-radius: 15px;
+  background: linear-gradient(125deg, #315598, #233456);
+  color: #a8d0ff;
+  font-size: 27px;
+}
+.training-layout .page-heading .ant-btn-icon-only,
+.training-settings {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #d2dcf6;
+  border: 1px solid var(--training-border);
+  border-radius: 13px;
+  background: var(--training-raised);
+  font-size: 19px;
+}
+.training-settings:hover,
+.training-settings[aria-current="page"] { color: #fff; border-color: var(--training-blue); }
+.training-content { gap: 12px; }
+.training-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  background: var(--training-surface);
+  border-radius: 16px;
+}
+.training-content .training-tabs a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 1px;
+  border-radius: 12px;
+  color: var(--training-muted);
+  font-size: clamp(9px, 2.55vw, 10px);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.training-tabs a .anticon { font-size: 17px; }
+.training-content .training-tabs a:hover { background: #2d3b57; color: #fff; }
+.training-content .training-tabs a[aria-current] { background: #3679e9; color: #fff; font-weight: 650; }
+.training-tabs a:focus-visible, .training-settings:focus-visible {
+  outline: 2px solid var(--training-blue);
+  outline-offset: -2px;
+}
+.training-content .ant-card { min-width: 0; border-radius: var(--training-radius); }
+.training-content .ant-card > .ant-card-body { padding: 10px; }
+.training-content .ant-card-head-title { white-space: normal; overflow-wrap: anywhere; }
+.training-content .ant-card-head { gap: 8px; }
+.training-content .ant-table-cell { overflow-wrap: anywhere; }
+.training-content .ant-card-head-title > .anticon { color: var(--training-blue); }
+.training-content .ant-card .training-card-action { margin-block-start: 12px; }
+.training-content .ant-form-item, .training-panel .ant-form-item { margin-bottom: 12px; }
+
+.training-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.training-toolbar > * { min-width: 0; max-width: 100%; }
+.training-toolbar > .ant-input-search { flex: 1 1 220px; }
+.training-toolbar[data-sticky] {
+  position: sticky;
+  z-index: 3;
+  top: 55px;
+  padding-block: 8px;
+  background: var(--training-background);
+}
+.training-filter-stack { display: grid; gap: 10px; }
+.training-filter-stack > * { max-width: 100%; }
+.training-panel .ant-drawer-content-wrapper { max-width: 100vw; }
+.training-panel .ant-drawer-body { padding: 14px 16px; overscroll-behavior: contain; }
+.training-panel .ant-drawer-footer { padding: 8px 16px; }
+.training-panel .ant-menu { background: transparent; border-inline-end: 0 !important; }
+.training-panel .ant-menu-item { min-height: 44px; height: auto; line-height: 1.35; padding-block: 10px; }
+.training-panel .ant-menu-title-content { white-space: normal; overflow-wrap: anywhere; }
+.training-panel.ant-drawer-bottom .ant-drawer-content { border-radius: 18px 18px 0 0; }
+.training-panel.ant-drawer-bottom .ant-drawer-body { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.training-panel.ant-drawer-bottom .ant-drawer-footer { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+.training-dialog .ant-modal-body { max-height: calc(100dvh - 175px); overflow-y: auto; overscroll-behavior: contain; }
+.training-dialog .ant-form-item-label > label,
+.training-panel .ant-form-item-label > label,
+.training-content .ant-form-item-label > label { height: auto; white-space: normal; }
+.training-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.training-metrics .ant-statistic { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 0; height: 100%; padding: 10px; border-radius: 12px; background: var(--training-raised); }
+.training-metrics .ant-statistic-title { overflow-wrap: anywhere; }
+.training-metrics .ant-statistic-content { font-size: clamp(17px, 4vw, 24px); overflow-wrap: anywhere; }
+.training-history-mobile .ant-list-item { padding-block: 8px; }
+.training-history-mobile .ant-card { width: 100%; }
+.training-history-mobile .ant-list-pagination { margin-block-start: 10px; }
+.training-history-mobile .ant-typography { overflow-wrap: anywhere; }
+.training-save { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 2; padding-block: 8px; background: var(--training-background); }
+
+@media (max-width: 767px) {
+  .training-layout:not([data-training-route="calendar"]) :is(.page-heading, .training-content) .ant-btn,
+  .training-panel .ant-btn { min-height: 44px; }
+  .training-layout:not([data-training-route="calendar"]) .training-content .ant-btn-icon-only,
+  .training-panel .ant-btn-icon-only { min-width: 44px; }
+  .training-toolbar > .ant-input-search { flex-basis: 100%; }
+  .training-save .ant-btn { width: 100%; }
+  .training-dialog .ant-modal-body { max-height: calc(100dvh - 145px); }
+}
+@media (min-width: 460px) {
+  .training-layout .page-heading > :first-child { flex: 1 1 130px; }
+  .training-layout .page-heading > :last-child { flex: none; }
+}
+@media (min-width: 768px) {
+  .training-layout { margin: 0; padding: 22px; }
+  .training-content { gap: 18px; }
+  .training-layout .page-heading { margin-bottom: 18px; }
+  .training-brand { width: 66px; border-radius: 17px; font-size: 36px; }
+  .training-content .training-tabs a { min-height: 48px; flex-direction: row; gap: 8px; font-size: 13px; }
+  .training-content .ant-card > .ant-card-body { padding: 16px; }
+  .training-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .training-toolbar[data-sticky] { top: 64px; }
+  .training-save { bottom: 0; }
+}
+@media (min-width: 1080px) {
+  .training-layout { padding: 24px 28px; }
+}

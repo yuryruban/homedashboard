@@ -1,0 +1,168 @@
+.training-week-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.training-week-summary .ant-card { border-color: transparent; }
+.training-week-summary .ant-card-body { display: flex; align-items: flex-start; gap: 8px; }
+.training-week-summary .ant-card-body > .anticon { margin-top: 3px; font-size: 19px; }
+.training-week-summary .ant-card-body > div { display: grid; flex: 1; min-width: 0; }
+.training-week-summary strong { font-size: clamp(17px, 4vw, 26px); font-weight: 700; line-height: 1.18; }
+.training-week-summary strong + span { color: var(--training-muted); font-size: 12px; line-height: 1.35; margin-top: 3px; }
+.training-week-summary .ant-progress { margin: 1px 0 0; }
+.training-ink-blue { color: var(--training-blue); }
+.training-ink-green { color: var(--training-green); }
+.training-ink-purple { color: var(--training-purple); }
+
+.training-calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px 12px; flex-wrap: wrap; }
+.training-calendar-heading h2.ant-typography { margin: 0; font-size: clamp(21px, 3vw, 28px); }
+.training-calendar-heading h2 .anticon { color: var(--training-blue); }
+.training-calendar-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; flex: 1 1 100%; }
+.training-calendar-controls .ant-segmented { max-width: 100%; background: #151d2e; padding: 3px; border-radius: 15px; }
+.training-calendar-controls .ant-segmented-item-label { min-height: 38px; line-height: 38px; padding-inline: 8px; }
+.training-period-arrows { display: flex; gap: 4px; }
+.training-period-arrows .ant-btn { min-width: 44px; height: 44px; padding: 0; }
+.training-calendar-range { min-height: 42px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.training-calendar-range strong::first-letter, .training-calendar-weekday { text-transform: uppercase; }
+.training-calendar-range strong { font-size: 14px; font-weight: 600; }
+.training-calendar-range .ant-btn { height: 44px; color: var(--training-blue); }
+.training-calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.training-calendar-days[data-mode="day"] { grid-template-columns: 1fr; }
+.training-calendar-days[data-mode="week"] { touch-action: pan-y pinch-zoom; }
+.training-calendar-days > div { min-width: 0; border-radius: 11px; }
+.training-calendar-days .ant-btn {
+  display: grid;
+  width: 100%;
+  height: auto;
+  min-height: 66px;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 1px;
+  background: #1c2436;
+  border: 1px solid var(--training-border);
+  border-radius: inherit;
+}
+.training-calendar-days[data-mode="month"] .ant-btn { min-height: 44px; }
+.training-calendar-days .ant-btn strong { font-size: 16px; line-height: 1.15; }
+.training-calendar-days .ant-btn[data-adjacent="true"] strong { color: var(--training-muted); }
+.training-calendar-days .ant-btn[aria-current="date"] { border-color: var(--training-blue); }
+.training-calendar-days .ant-btn[aria-pressed="true"] { background: #386ded; color: white; border-color: #5786f8; }
+.training-calendar-weekday { color: var(--training-muted); font-size: 11px; text-align: center; }
+.training-calendar-days .ant-btn[aria-pressed="true"] .training-calendar-weekday { color: #e8efff; }
+.training-calendar-markers { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; width: 100%; min-height: 11px; }
+.training-calendar-markers i, .training-workout-links i { display: inline-grid; flex: none; place-items: center; font-style: normal; color: #9aa9c8; }
+.training-calendar-markers i:empty, .training-workout-links i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.training-calendar-markers i { font-size: 11px; }
+.training-calendar-markers [data-status="active"], .training-workout-links [data-status="active"] { color: #9ec9ff; }
+.training-calendar-markers [data-status="planned"], .training-workout-links [data-status="planned"] { color: #bd96ff; }
+.training-calendar-markers [data-status="completed"], .training-workout-links [data-status="completed"] { color: #48d49a; }
+.training-calendar-markers [data-status="missed"], .training-workout-links [data-status="missed"] { color: #ff9b9d; }
+
+.training-selected-day { display: grid; gap: 8px; }
+.training-selected-day h2 { margin: 13px 0 0; font-size: 16px; font-weight: 650; }
+.training-selected-day p { margin: 14px 0 2px; color: var(--training-muted); }
+.training-workout {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--training-border);
+  border-radius: 14px;
+  background: linear-gradient(125deg, #242d41, #1f2739);
+}
+.training-workout[data-featured] { margin-top: 10px; }
+.training-workout-image {
+  display: grid;
+  place-items: center;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2c405d, #172131);
+  color: #a8c6ef;
+  font-size: 38px;
+}
+.training-workout-image img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.training-workout-info { display: grid; align-content: center; gap: 5px; min-width: 0; }
+.training-workout-info h3 { margin: 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.training-workout-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--training-muted); }
+.training-workout-meta .ant-tag { margin: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.training-workout-progress { display: flex; align-items: center; gap: 8px; color: var(--training-muted); font-size: 12px; }
+.training-workout-progress .ant-progress { flex: 1; min-width: 25px; }
+.training-workout-progress > span { white-space: nowrap; }
+.training-workout-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.training-workout-actions > .ant-btn { flex: 1 1 auto; height: auto; min-height: 44px; padding: 6px 9px; white-space: normal; }
+.training-workout-tools { display: flex; gap: 4px; order: 1; margin-inline-start: auto; }
+.training-workout-tools .ant-btn, .training-details .ant-btn { min-width: 44px; min-height: 44px; }
+.training-workout-tools .ant-btn { background: var(--training-raised); border-color: var(--training-border); }
+.training-workout-tools .traning-handle { font-size: 18px; }
+@media (max-width: 767px) {
+  .training-workout[data-featured] { grid-template-columns: 64px minmax(0, 1fr); }
+  .training-workout[data-featured] .training-workout-image { height: 64px; margin-top: 4px; }
+  .training-workout[data-featured] .training-workout-info { padding-inline-end: 36px; }
+  .training-workout[data-featured] .training-workout-actions { grid-column: 1 / -1; }
+  .training-workout[data-featured] .training-workout-tools { position: absolute; top: 7px; right: 7px; }
+  .training-workout[data-featured] .training-workout-progress { flex-wrap: wrap; gap: 2px 6px; }
+}
+
+.training-calendar-lower { display: grid; gap: 12px; min-width: 0; }
+.training-calendar-lower > .ant-card { min-width: 0; }
+.training-calendar-lower .ant-card-head { min-height: 45px; padding-inline: 10px; }
+.training-calendar-lower .ant-card-head-title { white-space: normal; }
+.training-calendar-lower .ant-card-head-title .anticon { color: var(--training-blue); margin-inline-end: 5px; }
+.training-calendar-lower .ant-card-head-title .anticon-thunderbolt { color: #ffc45a; }
+.training-calendar-lower .ant-card-extra .ant-btn { min-height: 44px; color: var(--training-blue); }
+.training-quick-card { display: none; }
+.training-quick-grid, .training-quick-sheet { display: grid; gap: 8px; }
+.training-quick-grid .ant-btn, .training-quick-sheet .ant-btn { min-height: 48px; height: auto; white-space: normal; }
+.training-quick-sheet .ant-btn { justify-content: start; }
+.training-workout-links { list-style: none; padding: 0; margin: 0; }
+.training-workout-links li + li { border-top: 1px solid #35415b; }
+.training-workout-links .ant-btn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  height: auto;
+  padding: 6px;
+  text-align: start;
+  white-space: normal;
+}
+.training-workout-links i { width: 10px; height: 10px; }
+.training-workout-link-text { display: grid; gap: 2px; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.training-workout-link-text > span { color: #b2bed8; font-size: 12px; }
+.training-workout-link-text > span::first-letter { text-transform: uppercase; }
+.training-quick-dock { display: flex; gap: 6px; position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 4; }
+.training-quick-dock .ant-btn { min-height: 46px; box-shadow: 0 4px 18px #090e1ac0; font-weight: 650; }
+.training-quick-dock .ant-btn-icon-only { min-width: 46px; }
+.training-calendar { padding-bottom: 50px; }
+
+@media (min-width: 768px) {
+  .training-calendar { padding-bottom: 0; }
+  .training-week-summary { gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .training-week-summary .ant-card-body > .anticon { font-size: 23px; }
+  .training-calendar-controls { flex: 0 1 auto; gap: 12px; }
+  .training-calendar-controls .ant-segmented-item-label { padding-inline: 14px; }
+  .training-calendar-days { gap: 6px; }
+  .training-calendar-days .ant-btn { min-height: 88px; gap: 5px; }
+  .training-calendar-days[data-mode="month"] .ant-btn { min-height: 52px; }
+  .training-calendar-days .ant-btn strong { font-size: 21px; }
+  .training-calendar-weekday { font-size: 13px; }
+  .training-calendar-markers i:empty { height: 9px; width: 9px; }
+  .training-calendar-markers i { font-size: 14px; }
+  .training-workout { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 13px; }
+  .training-workout[data-featured] { grid-template-columns: minmax(80px, 1fr) minmax(0, 2.25fr) minmax(140px, 1.35fr); }
+  .training-workout-image { height: 116px; }
+  .training-workout[data-featured] .training-workout-actions { display: grid; }
+  .training-workout[data-featured] .training-workout-tools { order: -1; }
+  .training-workout-info h3 { font-size: 19px; }
+  .training-quick-card { display: block; }
+  .training-quick-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 81px), 1fr)); }
+  .training-quick-grid .ant-btn { flex-direction: column; padding: 8px 4px; min-height: 76px; background: var(--training-raised); font-size: 12px; }
+  .training-quick-grid .ant-btn span { overflow-wrap: anywhere; }
+  .training-quick-grid .anticon { font-size: 20px; }
+  .training-quick-dock { display: none; }
+  .training-calendar-lower .ant-card-head { padding-inline: 16px; }
+}
+
+@media (min-width: 1080px) {
+  .training-calendar-lower { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+}

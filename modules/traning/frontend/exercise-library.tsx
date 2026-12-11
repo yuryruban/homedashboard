@@ -1,6 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import type { CSSProperties } from 'react'
-import { Button, Checkbox, Flex, Select, Tag, Typography, theme } from 'antd'
+import { Button, Checkbox, Flex, Select, Tag, Typography } from 'antd'
 import { PictureOutlined } from '@ant-design/icons'
 import { history } from '../calculations'
 import { matchesMuscle, muscleGroup, muscleName, muscleTree, quickMuscles, sportCategories } from '../classification'
@@ -85,11 +84,6 @@ export function useLibrary(rows: Exercise[] | undefined, filters: Filters, usage
   }), [rows, filters, q, usage, tab, sort])
 }
 
-export function useLibraryTheme() {
-  const { token } = theme.useToken()
-  return { '--lib-pane': token.colorBgContainer, '--lib-line': token.colorBorderSecondary, '--lib-tint': token.colorPrimaryBg,
-    '--lib-muted': token.colorTextSecondary, '--lib-accent': token.colorPrimary, '--lib-bg': token.colorBgLayout } as CSSProperties
-}
 export function ExercisePhoto({ value, compact }: { value: Exercise; compact?: boolean }) {
   const [failed, setFailed] = useState<string>()
   const src = value.image && photoUrl(value.image)

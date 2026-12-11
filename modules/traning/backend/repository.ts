@@ -9,6 +9,8 @@ export const models = ['traningExercise', 'traningTemplate', 'traningWorkout', '
   'traningMeasurement', 'traningNotice', 'traningUpload'] as const
 const include = { results: { include: { sets: { orderBy: { position: 'asc' as const } } } } }
 type WorkoutRow = Prisma.TraningWorkoutGetPayload<{ include: typeof include }>
+type SetDetails = Omit<Result['sets'][number], 'weight' | 'reps'>
+type ResultPayload = Omit<Result, 'itemId' | 'sets'> & { setDetails?: SetDetails[] }
 const json = (value: object) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonObject
 const read = <T>(value: Prisma.JsonValue): T => value as T
 export const exerciseKey = (value: Exercise) => value.sport + ':' + value.name.normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ')
@@ -17,10 +19,12 @@ function toWorkout(row: WorkoutRow): Workout {
   return {
     ...read<Omit<Workout, 'results'>>(row.payload), id: row.id, startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(), status: row.status as Workout['status'], revision: row.revision,
-    results: row.results.map(({ itemId, payload, sets }) => ({
-      ...read<Omit<Result, 'itemId' | 'sets'>>(payload), itemId,
-      sets: sets.map(({ reps, weight }) => ({ reps, weight: weight ?? undefined })),
-    })),
+    results: row.results.map(({ itemId, payload, sets }) => {
+      const { setDetails, ...result } = read<ResultPayload>(payload)
+      return { ...result, itemId,
+        sets: sets.map(({ reps, weight, position }) => ({ ...setDetails?.[position], reps, weight: weight ?? undefined })),
+      }
+    }),
   }
 }
 function workoutData(value: Workout) {
@@ -128,13 +132,16 @@ export class Repository {
     return toWorkout(await this.db.traningWorkout.findUniqueOrThrow({ where: { id }, include }))
   }
   private async writeResults(values: Workout[]) {
-    const results = values.flatMap(({ id, results }) => results.map(({ itemId, sets: _sets, ...payload }) => ({
-      workoutId: id, itemId, payload: json(payload),
-    })))
+    const results = values.flatMap(({ id, results }) => results.map(({ itemId, sets, ...payload }) => {
+      const setDetails = sets.map(({ reps: _reps, weight: _weight, ...detail }) => detail)
+      return { workoutId: id, itemId, payload: json({
+        ...payload, setDetails: setDetails.some(detail => Object.keys(detail).length) ? setDetails : undefined,
+      }) }
+    }))
     if (!results.length) return
     await this.db.traningResult.createMany({ data: results })
-    const sets = values.flatMap(({ id, results }) => results.flatMap(result => result.sets.map((set, position) => ({
-      workoutId: id, itemId: result.itemId, position, ...set,
+    const sets = values.flatMap(({ id, results }) => results.flatMap(result => result.sets.map(({ reps, weight }, position) => ({
+      workoutId: id, itemId: result.itemId, position, reps, weight,
     }))))
     if (sets.length) await this.db.traningSet.createMany({ data: sets })
   }

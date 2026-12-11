@@ -1,43 +1,30 @@
-import type { CSSProperties, ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Flex, InputNumber, Tag, theme } from 'antd'
-import { Link } from 'react-router-dom'
-import { EmptyState, Failure, Loading, Page } from '../../../packages/ui'
+import { App, Button, InputNumber, Tag } from 'antd'
+import { EmptyState, Failure, Loading } from '../../../packages/ui'
 import { useRuntime } from '../../../packages/ui/runtime'
 import type { Runtime } from '../../../packages/ui/runtime'
 import { defaults, metrics } from '../contracts'
-import type { Exercise, Metric, Plan, Settings } from '../contracts'
-import './training.css'
+import type { Exercise, Metric, Plan, Settings, Workout } from '../contracts'
+import { root } from './layout'
 
-export const root = 'modules/traning/'
+export { root }
 export const key = ['module', 'traning']
 export const sportNames = { strength: 'Силовая', run: 'Бег', boxing: 'Бокс', functional: 'Функциональная',
   cardio: 'Кардио', warmup: 'Разминка', mobility: 'Мобильность и растяжка', other: 'Другое' }
 const sportColors = { strength: 'geekblue', run: 'green', boxing: 'volcano', functional: 'purple',
   cardio: 'magenta', warmup: 'gold', mobility: 'cyan', other: 'default' }
 export const statusNames = { planned: 'Запланирована', active: 'В процессе', completed: 'Завершена', missed: 'Пропущена', cancelled: 'Отменена' }
+const statusColors = { planned: 'processing', active: 'geekblue', completed: 'success', missed: 'error', cancelled: 'default' }
 export const metricNames: Record<Metric | 'sets', string> = { weight: 'Вес', reps: 'Повторения', seconds: 'Время, с',
   distance: 'Дистанция', rounds: 'Раунды', pace: 'Темп', speed: 'Скорость', intervals: 'Интервалы', pulse: 'Пульс',
   intensity: 'Интенсивность (1–10)', roundSeconds: 'Раунд, с', restSeconds: 'Отдых, с', sets: 'Подходы' }
-export const routes = { calendar: 'Тренировки', exercises: 'Каталог упражнений', templates: 'Шаблоны',
-  measurements: 'Мои параметры', progress: 'Статистика', preferences: 'Настройки' }
 export const options = <T extends string>(labels: Record<T, string>) =>
   Object.entries<string>(labels).map(([value, label]) => ({ value, label })) as { value: T; label: string }[]
 export function Sport({ value }: { value: Exercise['sport'] }) {
   return <Tag color={sportColors[value]}>{sportNames[value]}</Tag>
 }
-const editorTitles = { 'template-builder': 'Конструктор тренировки', 'exercise-editor': 'Редактор упражнения', 'exercise-view': 'Упражнение' } as const
-export function Screen({ route, actions, children, compact }: { route: keyof typeof routes | keyof typeof editorTitles; actions?: ReactNode; children: ReactNode; compact?: boolean }) {
-  const { token } = theme.useToken()
-  return <Page title={editorTitles[route as keyof typeof editorTitles] ?? routes[route as keyof typeof routes]} actions={actions}>
-    <div className="traning" style={{ '--traning-link': token.colorPrimary } as CSSProperties}>
-      {!compact && <nav aria-label="Разделы тренировок" className="traning-nav">
-        {Object.entries(routes).map(([path, name]) => <Link key={path} to={'/' + root + path}
-          aria-current={path === route ? 'page' : undefined}>{name}</Link>)}
-      </nav>}
-      {children}
-    </div>
-  </Page>
+export function WorkoutStatus({ row }: { row: Workout }) {
+  return <Tag color={statusColors[row.status]}>{statusNames[row.status]}</Tag>
 }
 export function useData<T>(path: string) {
   const runtime = useRuntime()
@@ -128,16 +115,4 @@ export function Numbers({ fields, value, onChange, prefs, large }: {
 export function planSummary(plan: Plan, prefs: Settings) {
   return (['sets', ...metrics] as const).flatMap(metric => plan[metric] === undefined ? [] :
     [metricNames[metric] + ' ' + Number((plan[metric]! * factor(metric, prefs)).toFixed(2)) + (unit(metric, prefs) ? ' ' + unit(metric, prefs) : '')]).join(' · ')
-}
-export function Stepper({ name, value, step, onChange, integer, suffix }: {
-  name: string; value?: number; step: number; onChange: (value: number | undefined) => void; integer?: boolean; suffix?: string
-}) {
-  return <div><label>{name}{suffix ? ' (' + suffix + ')' : ''}</label>
-    <Flex gap={4} align="center">
-      <Button size="large" aria-label={'Уменьшить: ' + name} onClick={() => onChange(Math.max(0, (value ?? 0) - step))}>−</Button>
-      <InputNumber size="large" aria-label={name} value={value ?? null} min={0} controls={false}
-        precision={integer ? 0 : 2} inputMode={integer ? 'numeric' : 'decimal'} onChange={next => onChange(next ?? undefined)} />
-      <Button size="large" aria-label={'Увеличить: ' + name} onClick={() => onChange((value ?? 0) + step)}>+</Button>
-    </Flex>
-  </div>
 }

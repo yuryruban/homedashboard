@@ -47,9 +47,14 @@ export const plan = z.strictObject({
   roundSeconds: integer.optional(), restSeconds: integer.optional(), sets: integer.optional(),
 })
 export const entry = z.strictObject({ id: identifier, exercise, plan, note })
-const set = z.strictObject({ reps: integer, weight: plan.shape.weight })
+const timestamp = z.number().int().nonnegative()
+const set = z.strictObject({
+  reps: integer, weight: plan.shape.weight, id: identifier.optional(),
+  state: z.enum(['pending', 'done', 'skipped']).optional(), restSeconds: integer.optional(),
+})
 export const result = z.strictObject({
   itemId: identifier, state: z.enum(['pending', 'done', 'skipped']), metrics: plan, sets: z.array(set), note,
+  workingWeight: plan.shape.weight.nullable().optional(),
 })
 const unique = (ids: string[]) => new Set(ids).size === ids.length
 const routine = z.strictObject({
@@ -64,6 +69,17 @@ export const workout = routine.extend({
   writeToken: identifier.optional(), templateId: identifier.optional(), templateUsedAt: instant.optional(),
   results: z.array(result), elapsed: integer, runningSince: instant.optional(),
   finishedAt: instant.optional(), intensity: integer.min(1).max(10).optional(), feeling: note,
+  session: z.strictObject({
+    focusId: identifier.nullable().optional(), autoRest: z.boolean().optional(), sound: z.boolean().optional(),
+    timer: z.strictObject({
+      kind: z.enum(['rest', 'round']), itemId: identifier.optional(), duration: integer.min(1),
+      countdown: z.discriminatedUnion('state', [
+        z.strictObject({ state: z.literal('running'), end: timestamp }),
+        z.strictObject({ state: z.literal('paused'), remaining: timestamp }),
+      ]),
+    }).optional(),
+    rest: z.strictObject({ itemId: identifier, setId: identifier, started: timestamp }).optional(),
+  }).optional(),
 }).superRefine((value, ctx) => {
   if (+new Date(value.endsAt) <= +new Date(value.startsAt))
     ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'Окончание должно быть позже начала' })
@@ -103,7 +119,7 @@ export const defaults: Settings = {
   averageDays: 28, quick: [[1, 12], [2, 12], [3, 8], [4, 6], [3, 10], [4, 12]].map(([sets, reps]) => ({ sets, reps })),
   restSeconds: 90, roundSeconds: 180, measurementDays: 14, weeklyGoal: 3,
   notices: { upcoming: true, missed: true, measurement: true, inactivity: true, record: true, weekly: true, monthly: true, rest: true, round: true },
-  leadMinutes: 30, inactivityDays: 7, summaryHour: 9, missedMinutes: 0, timerSound: false,
+  leadMinutes: 30, inactivityDays: 7, summaryHour: 9, missedMinutes: 0, timerSound: true,
 }
 export const backup = z.strictObject({
   version: z.literal(1), exercises: z.array(exercise), templates: z.array(template),

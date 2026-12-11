@@ -168,7 +168,7 @@ test('exercise library on desktop and mobile preserves workouts and portable ima
     await query('')
     await page.locator('.exercise-card').nth(9).waitFor()
     await fit()
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.exercise-card')).backgroundColor === 'rgb(25, 35, 49)')
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.exercise-card')).backgroundColor === 'rgb(27, 34, 52)')
     if (process.env.TEST_SHOTS) await page.screenshot({ path: process.env.TEST_SHOTS + '/exercise-catalog-mobile.png' })
     await page.getByRole('button', { name: /^Фильтры/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Спина · сзади', exact: true }).waitFor()

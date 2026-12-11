@@ -1,7 +1,7 @@
+import { TrainingFilters, TrainingLayout, TrainingMenu } from './layout'
 import { useDeferredValue, useMemo } from 'react'
-import type { CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { App, Button, Dropdown, Flex, Input, Segmented, Select, Tabs, Tag, Typography, theme } from 'antd'
+import { App, Button, Flex, Input, Modal, Segmented, Select, Tabs, Tag, Typography } from 'antd'
 import { AppstoreOutlined, BarsOutlined, CalendarOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlayCircleOutlined, PlusOutlined,
   PushpinFilled, StarFilled, StarOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
@@ -9,7 +9,7 @@ import { useRuntime } from '../../../packages/ui/runtime'
 import { localDate } from '../calculations'
 import type { Exercise, Template, Workout } from '../contracts'
 import { DragHandle, reorder } from './routine-controls'
-import { DataState, Empty, Screen, Sport, key, options, root, sportNames, useData, usePrefs, useWrite } from './shared'
+import { DataState, Empty, Sport, key, options, root, sportNames, useData, usePrefs, useWrite } from './shared'
 import { copyTemplate, fromTemplate, muscles, normal, summarize, templateUsage, useStored } from './template-tools'
 import type { Saved } from './calendar'
 
@@ -21,8 +21,8 @@ type Filters = { tab: keyof typeof tabs; view: 'cards' | 'list'; q: string; sort
 const defaults: Filters = { tab: 'all', view: 'cards', q: '', sort: 'name' }
 
 export function TemplatesPage() {
-  const { token } = theme.useToken()
-  const { modal, message } = App.useApp()
+  const { message } = App.useApp()
+  const [modal, modalHolder] = Modal.useModal()
   const { prefs } = usePrefs()
   const navigate = useNavigate()
   const runtime = useRuntime()
@@ -85,14 +85,10 @@ export function TemplatesPage() {
       },
     })
   }
-  return <Screen route="templates" actions={<Button type="primary" icon={<PlusOutlined />} aria-label="Новый шаблон" onClick={() => navigate(editPath())}>Новый шаблон</Button>}>
-    <div className="traning-template-library" style={{
-      '--work-card': token.colorBgContainer, '--work-border': token.colorBorderSecondary, '--work-soft': token.colorFillQuaternary,
-      '--work-primary': token.colorPrimary, '--work-tint': token.colorPrimaryBg, '--work-muted': token.colorTextSecondary,
-    } as CSSProperties}>
-      <div className="traning-library-controls">
-        <Input.Search allowClear aria-label="Поиск шаблонов" placeholder="Название, описание или упражнение"
-          value={filters.q} onChange={event => setFilters({ ...filters, q: event.target.value })} />
+  return <TrainingLayout route="templates" actions={<Button type="primary" icon={<PlusOutlined />} aria-label="Новый шаблон" onClick={() => navigate(editPath())}>Новый шаблон</Button>}>
+    {modalHolder}
+    <div className="traning-template-library">
+      <TrainingFilters active={[filters.sport, filters.muscle, filters.duration].filter(Boolean).length} filters={<>
         <Select allowClear placeholder="Вид спорта" aria-label="Фильтр по виду спорта" value={filters.sport}
           options={options(sportNames)} onChange={sport => setFilters({ ...filters, sport })} />
         <Select showSearch optionFilterProp="label" allowClear placeholder="Группы мышц" aria-label="Фильтр по мышцам" value={filters.muscle}
@@ -103,7 +99,10 @@ export function TemplatesPage() {
         <Segmented<Filters['view']> aria-label="Вид каталога" value={filters.view} onChange={view => setFilters({ ...filters, view })} options={[
           { value: 'cards', icon: <AppstoreOutlined />, label: 'Карточки' }, { value: 'list', icon: <BarsOutlined />, label: 'Список' },
         ]} />
-      </div>
+      </>}>
+        <Input.Search allowClear aria-label="Поиск шаблонов" placeholder="Название, описание или упражнение"
+          value={filters.q} onChange={event => setFilters({ ...filters, q: event.target.value })} />
+      </TrainingFilters>
       <Tabs activeKey={filters.tab} onChange={tab => setFilters({ ...filters, tab: tab as keyof typeof tabs,
         sort: tab === 'recent' ? 'last' : filters.sort })}
         items={options(tabs).map(({ value, label }) => ({ key: value, label }))} />
@@ -121,7 +120,7 @@ export function TemplatesPage() {
             <Button type="text" size="small" title={row.favorite ? 'Убрать из избранного' : 'В избранное'}
               aria-label={(row.favorite ? 'Убрать из избранного: ' : 'В избранное: ') + row.name}
               icon={row.favorite ? <StarFilled /> : <StarOutlined />} onClick={() => void preferences(row, { favorite: !row.favorite })} />
-            <Dropdown trigger={['click']} menu={{ items: [
+            <TrainingMenu label={row.name} menu={{ items: [
               { key: 'edit', label: 'Редактировать', icon: <EditOutlined /> },
               { key: 'copy', label: 'Копировать' },
               { key: 'pin', label: row.pinRank == null ? 'Закрепить' : 'Открепить', disabled: row.archived },
@@ -139,7 +138,7 @@ export function TemplatesPage() {
               if (key === 'up' || key === 'down') reRank(row.id, pinned[index + (key === 'up' ? -1 : 1)].id)
               if (key === 'archive') void preferences(row, { archived: !row.archived })
               if (key === 'delete') remove(row)
-            } }}><Button type="text" size="small" aria-label={'Действия с шаблоном: ' + row.name} icon={<MoreOutlined />} /></Dropdown>
+            } }}><Button type="text" size="small" aria-label={'Действия с шаблоном: ' + row.name} icon={<MoreOutlined />} /></TrainingMenu>
           </Flex>
           <Flex className="traning-template-meta" align="center" wrap gap={3}>
             <Sport value={row.sport} />
@@ -167,5 +166,5 @@ export function TemplatesPage() {
         </article>
       })}</div>
     </div>
-  </Screen>
+  </TrainingLayout>
 }
