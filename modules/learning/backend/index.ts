@@ -2,7 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
 import { validate } from '../../../core/backend/platform'
 import type { ModuleBackend } from '../../../core/backend/platform'
-import { answerInput, cardInput, deckInput, deckSettings, identifier, importInput, moveInput, studyInput, zoneQuery } from '../contracts'
+import { calendarRange } from '../../../packages/sdk/calendar'
+import { answerInput, cardInput, deckInput, deckSettings, identifier, importInput, moveInput, planInput, studyInput, timeZone, zoneQuery } from '../contracts'
 import { LearningService } from './learning-service'
 
 @ApiTags('learning')
@@ -13,8 +14,18 @@ class LearningController {
 
   @Get('preferences') preferences() { return this.learning.getPreferences() }
   @Put('preferences') configure(@Body() body: unknown) { return this.learning.savePreferences(body) }
+  @Get('calendar') calendar(@Query('from') from: unknown, @Query('to') to: unknown, @Query('zone') zone: unknown) {
+    return this.learning.calendar(validate(calendarRange, { from, to }), validate(timeZone.optional(), zone))
+  }
+  @Post('plans') plan(@Body() body: unknown) {
+    const { deckId, day } = validate(planInput, body)
+    return this.learning.plan(deckId, day)
+  }
 
   @Get('decks') list(@Query() query: unknown) { return this.learning.list(validate(zoneQuery, query).zone) }
+  @Delete('decks') @HttpCode(204) clearCatalog() {
+    return this.learning.write(null, false, repo => repo.clearCatalog())
+  }
   @Get('decks/:deck') detail(@Param('deck') deck: string, @Query() query: unknown) {
     return this.learning.detail(validate(identifier, deck), validate(zoneQuery, query).zone)
   }
@@ -44,6 +55,10 @@ class LearningController {
     const id = validate(identifier, deck)
     const input = validate(cardInput, body)
     return this.learning.write(id, true, repo => repo.add(id, input))
+  }
+  @Delete('decks/:deck/cards') @HttpCode(204) clearCards(@Param('deck') deck: string) {
+    const id = validate(identifier, deck)
+    return this.learning.write(id, true, repo => repo.clearCards(id))
   }
   @Put('decks/:deck/cards/:card') @HttpCode(204) editCard(@Param('deck') deck: string, @Param('card') card: string, @Body() body: unknown) {
     const id = validate(identifier, deck)

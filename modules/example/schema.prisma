@@ -2,9 +2,11 @@ model ExampleNote {
   id String @id @default(uuid())
   title String
   body String
+  calendarDay String? @db.VarChar(10)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([updatedAt])
+  @@index([calendarDay])
   @@map("example_note")
 }
 

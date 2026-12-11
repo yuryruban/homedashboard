@@ -6,7 +6,7 @@ export type { IconName } from './identity.ts'
 export const CORE_VERSION = '1.0.0'
 export const moduleId = z.string().min(2).max(40).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)
 export const extensionId = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/)
-export const extensions = ['menu', 'widget', 'search', 'action', 'settings'] as const
+export const extensions = ['menu', 'widget', 'search', 'action', 'settings', 'dashboard'] as const
 
 const extension = z.strictObject({
   id: extensionId,

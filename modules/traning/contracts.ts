@@ -55,6 +55,7 @@ const set = z.strictObject({
 export const result = z.strictObject({
   itemId: identifier, state: z.enum(['pending', 'done', 'skipped']), metrics: plan, sets: z.array(set), note,
   workingWeight: plan.shape.weight.nullable().optional(),
+  plannedSets: integer.optional(), plannedReps: integer.optional(),
 })
 const unique = (ids: string[]) => new Set(ids).size === ids.length
 const routine = z.strictObject({
@@ -67,6 +68,8 @@ export const template = routine.extend(templatePreferences.shape).extend({ creat
 export const workout = routine.extend({
   startsAt: instant, endsAt: instant, status: z.enum(statuses), revision: integer, scheduled: z.boolean().optional(),
   writeToken: identifier.optional(), templateId: identifier.optional(), templateUsedAt: instant.optional(),
+  quickStart: z.enum(['new', 'template']).optional(),
+  seriesId: identifier.optional(),
   results: z.array(result), elapsed: integer, runningSince: instant.optional(),
   finishedAt: instant.optional(), intensity: integer.min(1).max(10).optional(), feeling: note,
   session: z.strictObject({
@@ -136,6 +139,8 @@ export type Entry = z.infer<typeof entry>
 export type Result = z.infer<typeof result>
 export type Template = z.infer<typeof template>
 export type Workout = z.infer<typeof workout>
+export type WorkoutCalendarRow = Pick<Workout, 'id' | 'name' | 'startsAt' | 'endsAt' | 'sport' | 'minutes' |
+  'status' | 'finishedAt' | 'scheduled' | 'seriesId'>
 export type Measurement = z.infer<typeof measurement>
 export type Settings = z.infer<typeof settings>
 export type Backup = z.infer<typeof backup>

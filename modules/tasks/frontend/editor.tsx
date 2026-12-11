@@ -31,9 +31,9 @@ function dateValue(value: string | null | undefined, zone: string, original?: st
 
 function editable(task: Task): TaskCreate {
   const { title, description, statusId, priority, listId, tagIds, startAt, dueAt, duration,
-    parentId, checklist, links, reminders, recurrence, external } = task
+    parentId, checklist, links, reminders, recurrence, external, allDay } = task
   return { title, description, statusId, priority, listId, tagIds, startAt, dueAt, duration,
-    parentId, checklist, links, reminders, recurrence, external }
+    parentId, checklist, links, reminders, recurrence, external, allDay }
 }
 function initial(task: Task | undefined, context: Omit<TaskCreate, 'title'>, preferences: Preferences): Draft {
   const { timeZone, settings } = preferences
@@ -80,6 +80,7 @@ function RecurrenceForm({ value, onChange }: {
   return <Flex vertical gap={12}>
     <Checkbox checked={Boolean(value)} onChange={event => enable(event.target.checked)}>Повторять задачу</Checkbox>
     {value && <div className="tasks-fields">
+      <Checkbox checked={value.habit ?? false} onChange={event => edit({ habit: event.target.checked })}>Привычка</Checkbox>
       <label>Периодичность<Select value={value.frequency} options={options(frequencyNames)}
         onChange={frequency => edit({ frequency })} /></label>
       <label>Отсчёт<Select value={value.mode} options={[
@@ -132,6 +133,7 @@ function TaskForm({ task, preferences, context, close, openTask }: {
         ...input, listId: input.listId ?? null, duration: input.duration ?? null,
         startAt: dateValue(input.startAt, timeZone, snapshot.current?.startAt),
         dueAt: dateValue(input.dueAt, timeZone, snapshot.current?.dueAt), reminders,
+        allDay: Boolean(input.allDay && input.dueAt?.slice(11, 19) === '00:00:00' && !input.startAt),
         recurrence: recurrence ? {
           ...recurrence, weekdays: recurrence.frequency === 'custom' && ['days', 'weeks'].includes(recurrence.unit)
             ? recurrence.weekdays : [],

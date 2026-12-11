@@ -9,7 +9,7 @@ import { CORE_VERSION, moduleId } from '../../packages/sdk'
 export const OPENAPI = { document: undefined as OpenAPIObject | undefined }
 const toggle = z.strictObject({ enabled: z.boolean() })
 const preference = z.strictObject({ revision: z.number().int().min(0), value: z.unknown() })
-const preferenceKey = z.enum(['menu', 'widgets', 'appearance'])
+const preferenceKey = z.enum(['menu', 'widgets', 'appearance', 'dashboard'])
 
 @Controller('health')
 @ApiTags('health')

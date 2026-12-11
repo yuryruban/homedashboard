@@ -4,6 +4,10 @@ export type Session = NonNullable<Workout['session']>
 export type Timer = NonNullable<Session['timer']>
 export type SetResult = Result['sets'][number]
 
+export function startPlanned(workout: Workout): Workout {
+  return prepareResults({ ...workout, status: 'active', runningSince: new Date().toISOString() })
+}
+
 export const groupedSets = (item: Entry) => item.exercise.sport === 'strength' && item.exercise.loadKind !== 'static'
 export const emptyResult = (itemId: string): Result => ({ itemId, state: 'pending', metrics: {}, sets: [], note: '' })
 export const resultFor = (workout: Workout, itemId: string) => workout.results.find(row => row.itemId === itemId) ?? emptyResult(itemId)

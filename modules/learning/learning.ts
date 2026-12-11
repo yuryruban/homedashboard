@@ -52,6 +52,7 @@ export function selectCards<T extends CardContent & Schedule>(cards: T[], target
   let candidates = cards.filter(card => {
     if (target.kind === 'selection') return selected.has(card.id)
     if (target.kind === 'stage') return card.stage === target.stage
+    if (target.kind === 'date') return card.stage > 1 && card.stage < 7 && card.dueDay === target.day
     return inList(card, target.list, today)
   })
   if (shuffle) candidates = shuffled(candidates)

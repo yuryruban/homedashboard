@@ -15,9 +15,9 @@ const asISO = (date: Date | null) => date?.toISOString() ?? null
 
 function present(record: RecordWithRelations): Task {
   const { id, title, description, statusId, priority, listId, tagIds, duration, parentId,
-    predecessorId, successorId, attachments, children, revision } = record
+    predecessorId, successorId, attachments, children, revision, allDay } = record
   return { id, title, description, statusId, priority, listId, tagIds, duration, parentId, predecessorId, successorId,
-    revision, attachments, children, ...taskDetails.parse(record.details),
+    revision, attachments, children, allDay, ...taskDetails.parse(record.details),
     startAt: asISO(record.startAt), dueAt: asISO(record.dueAt), completedAt: asISO(record.completedAt),
     archivedAt: asISO(record.archivedAt), createdAt: record.createdAt.toISOString(), updatedAt: record.updatedAt.toISOString(),
   }
@@ -135,7 +135,7 @@ export class TasksRepository {
     conditions.push({ archivedAt: view === 'archive' ? { not: null } : null })
     if (view === 'completed') conditions.push({ completedAt: { not: null } })
     const active = { statusId: { notIn: ['done', 'cancelled'] } }
-    if (view === 'overdue' || (view !== 'completed' && view !== 'archive' && !settings.showCompleted && !status && !q)) {
+    if (view === 'overdue' || (view !== 'completed' && view !== 'archive' && !query.includeCompleted && !settings.showCompleted && !status && !q)) {
       conditions.push(active)
     }
     if (view === 'today') conditions.push({ OR: [
@@ -143,7 +143,9 @@ export class TasksRepository {
       { ...active, dueAt: { lt: start } },
     ] })
     if (view === 'upcoming') conditions.push({ OR: [{ startAt: { gte: tomorrow } }, { dueAt: { gte: tomorrow } }] })
-    if (view === 'overdue') conditions.push({ dueAt: { lt: now } })
+    if (view === 'overdue') conditions.push({ OR: [
+      { allDay: false, dueAt: { lt: now } }, { allDay: true, dueAt: { lt: start } },
+    ] })
     if (view === 'inbox') conditions.push({ listId: null })
     if (view === 'lists' && !list) conditions.push({ listId: { in: settings.lists.filter(item => !item.archived).map(item => item.id) } })
     if (q) {
@@ -161,8 +163,9 @@ export class TasksRepository {
     if (query.unscheduled) conditions.push({ startAt: null, dueAt: null })
     if (from || to) {
       const bounds = { gte: from ? fromLocal(from, zone) : undefined, lt: to ? fromLocal(addDays(to, 1), zone) : undefined }
-      conditions.push({ OR: [{ dueAt: bounds }, { dueAt: null, startAt: bounds }] })
+      conditions.push({ OR: [{ dueAt: bounds }, query.includeCompleted ? { startAt: bounds } : { dueAt: null, startAt: bounds }] })
     }
+    if (query.completedFrom) conditions.push({ completedAt: { gte: fromLocal(query.completedFrom, zone) } })
     const where = { AND: conditions }
     const sort = query.sort ?? (view === 'completed' ? 'updated' : settings.sort)
     const orderBy: Prisma.TasksItemOrderByWithRelationInput[] = []
@@ -184,6 +187,22 @@ export class TasksRepository {
     }
     const rows = await this.db.tasksItem.findMany({ where, include: relations, orderBy, skip: offset, take: limit + 1 })
     return { more: rows.length > limit, tasks: rows.slice(0, limit).map(present) }
+  }
+
+  calendarReminders(from: Date, to: Date) {
+    return this.db.tasksReminder.findMany({
+      where: { dueAt: { gte: from, lt: to }, task: { archivedAt: null, statusId: { notIn: ['done', 'cancelled'] } } },
+      select: { id: true, taskId: true, dueAt: true, readAt: true, task: { select: { title: true } } },
+      orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
+    })
+  }
+
+  forecastSources(to: Date) {
+    return this.db.tasksItem.findMany({
+      where: { archivedAt: null, statusId: { not: 'cancelled' }, successorId: null, nextAt: { not: null, lt: to },
+        occurrenceAt: { lt: to } },
+      select: { id: true, title: true, allDay: true, details: true, startAt: true, dueAt: true, occurrenceAt: true, recurrenceAnchorAt: true },
+    })
   }
 
   async statistics(now: Date, zone: string, weekStart: number) {

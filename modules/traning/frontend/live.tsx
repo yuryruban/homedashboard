@@ -11,7 +11,7 @@ import { reorder, replaceEntry, snapshot } from './routine-controls'
 import { DataState, Numbers, planSummary, root, useData, useWrite, WorkoutStatus } from './shared'
 import { WorkoutExercise } from './workout-exercise'
 import { cacheWorkout, readDraft, readWorkoutCache, useJournal } from './workout-journal'
-import { clockText, closeRest, elapsedAt, legacyTimer, newTimer, prepareResults, remainingMs, resultFor, withResult } from './workout-session'
+import { clockText, closeRest, elapsedAt, legacyTimer, newTimer, prepareResults, remainingMs, resultFor, startPlanned, withResult } from './workout-session'
 import type { SetResult, Timer } from './workout-session'
 import './workout-mode.css'
 
@@ -269,6 +269,7 @@ function Journal({ initial, stored, prefs, onClose, incoming, onIncoming, confir
   function finish() {
     change(current => current.status !== 'active' ? current : {
       ...current, status: 'completed', runningSince: undefined, finishedAt: new Date().toISOString(),
+      endsAt: current.quickStart ? new Date(Math.max(Date.now(), Date.parse(current.startsAt) + 1)).toISOString() : current.endsAt,
       elapsed: elapsedAt(current, Date.now()), session: { ...current.session, timer: undefined, rest: undefined, focusId: null },
     })
     setPanel(undefined)
@@ -327,9 +328,7 @@ function Journal({ initial, stored, prefs, onClose, incoming, onIncoming, confir
       </Flex>} />}
     {state.storageError && <Alert type="warning" title="Браузер не сохранил локальный черновик" />}
     {!!value.description && <Typography.Paragraph className="workout-description">{value.description}</Typography.Paragraph>}
-    {value.status === 'planned' && <Button type="primary" onClick={() => change(current => prepareResults({
-      ...current, status: 'active', runningSince: new Date().toISOString(),
-    }))}>Начать</Button>}
+    {value.status === 'planned' && <Button type="primary" onClick={() => change(startPlanned)}>Начать</Button>}
     {value.status === 'missed' && <Button onClick={() => { setEditing(true); change(current => prepareResults({
       ...current, status: 'completed', finishedAt: current.endsAt, elapsed: current.minutes * 60,
     })) }}>Записать проведённую тренировку</Button>}

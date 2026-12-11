@@ -14,6 +14,7 @@ model TasksItem {
   tagIds        String[] @db.Uuid
   startAt       DateTime? @db.Timestamptz(3)
   dueAt         DateTime? @db.Timestamptz(3)
+  allDay        Boolean  @default(false)
   duration      Int?
   parentId      String?  @db.Uuid
   parent        TasksItem? @relation("TasksSubtasks", fields: [parentId], references: [id], onDelete: SetNull)

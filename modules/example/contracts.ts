@@ -5,6 +5,7 @@ import type { EventContract } from '../../packages/sdk'
 export const noteInput = z.strictObject({
   title: z.string().trim().min(1).max(120),
   body: z.string().trim().max(5000),
+  calendarDay: z.iso.date().nullable().optional(),
 })
 export type NoteInput = z.infer<typeof noteInput>
 export interface Note extends NoteInput { id: string; createdAt: string; updatedAt: string }

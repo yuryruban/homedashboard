@@ -95,7 +95,7 @@ test('mobile workout journal and desktop light/dark screens', async () => {
     await page.getByRole('dialog', { name: 'Напоминания и сводки' }).waitFor()
     await page.keyboard.press('Escape')
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    await click('Запланировать')
+    await open('calendar?action=plan-workout')
     await select('Создать на основе шаблона', templateName)
     await page.getByRole('textbox', { name: 'Название тренировки' }).fill(workoutName)
     const clock = new Date(Date.now() + 60 * 60_000)
@@ -289,11 +289,20 @@ test('mobile workout journal and desktop light/dark screens', async () => {
     await page.screenshot({ path: process.env.TEST_SHOTS + '/desktop-dark.png', fullPage: true })
     await click('Серия занятий')
     const seriesName = 'Серия · ' + stamp
-    await select('Создать на основе шаблона', templateName)
+    await page.getByText('Новая тренировка', { exact: true }).click()
     await page.getByRole('textbox', { name: 'Название тренировки' }).fill(seriesName)
     const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Yerevan', dateStyle: 'short' }).format(new Date(Date.now() + 2 * 86_400_000))
-    await page.locator('input[type=datetime-local]').first().fill(localDay + 'T18:30')
-    await click('Сохранить')
+    await click('Показать все настройки')
+    await page.getByLabel('Начало серии').fill(localDay)
+    await page.getByLabel('Окончание серии').fill(new Date(Date.parse(localDay) + 7 * 86400000).toISOString().slice(0, 10))
+    const weekday = (new Date(localDay).getUTCDay() + 6) % 7
+    const dayButton = page.getByRole('button', { name: ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][weekday], exact: true })
+    if (await dayButton.getAttribute('aria-pressed') !== 'true') {
+      await page.locator('.series-week button[aria-pressed="true"]').click()
+      await dayButton.click()
+    }
+    await page.getByLabel('Время начала').fill('18:30')
+    await click('Запланировать серию')
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     const readSeries = async () => (await (await context.request.get(base + '/api/modules/traning/workouts')).json())
       .filter(row => row.name === seriesName)

@@ -4,6 +4,7 @@ import type { ApiBodyOptions } from '@nestjs/swagger'
 import { z } from 'zod'
 import { validate } from '../../../core/backend/platform'
 import type { ModuleBackend } from '../../../core/backend/platform'
+import { calendarRange } from '../../../packages/sdk/calendar'
 import { taskCreate, taskId, taskMove, taskQuery, taskSettings, taskUpdate } from '../contracts'
 import { Attachments, chunkInput, uploadInput } from './attachments'
 import { Tasks } from './tasks'
@@ -33,6 +34,8 @@ class TasksController {
   @ApiQuery({ name: 'to', required: false, type: String })
   @ApiQuery({ name: 'sort', required: false, type: String })
   @ApiQuery({ name: 'unscheduled', required: false, enum: ['true'] })
+  @ApiQuery({ name: 'includeCompleted', required: false, enum: ['true'] })
+  @ApiQuery({ name: 'completedFrom', required: false, type: String })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'offset', required: false, type: Number })
   list(@Query() query: unknown) { return this.tasks.list(validate(taskQuery, query)) }
@@ -46,6 +49,10 @@ class TasksController {
   configure(@Body() body: unknown) { return this.tasks.configure(body) }
 
   @Get('statistics') statistics() { return this.tasks.statistics() }
+  @Get('calendar-reminders') calendarReminders(@Query() query: unknown) {
+    return this.tasks.calendarReminders(validate(calendarRange, query))
+  }
+  @Get('forecast') forecast(@Query() query: unknown) { return this.tasks.forecast(validate(calendarRange, query)) }
   @Get('reminders') reminders(@Query('offset') offset: unknown) { return this.tasks.reminders(validate(offsetInput, offset)) }
   @Put('reminders/:id/read')
   @HttpCode(204)

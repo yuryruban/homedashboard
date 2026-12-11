@@ -1,7 +1,7 @@
 import { Component, Suspense, lazy, useMemo, useState } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 import { App, Button, Card, Flex, Modal, Space, Switch, Tag, Typography } from 'antd'
-import { ArrowRightOutlined, ControlOutlined, SettingOutlined } from '@ant-design/icons'
+import { ArrowRightOutlined, ControlOutlined } from '@ant-design/icons'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, Failure, Icon, Loading, Missing, Page } from '../../../packages/ui'
 import { extensionPath } from '../../../packages/sdk/identity'
@@ -38,7 +38,7 @@ function Widget({ entry }: { entry: Extension }) {
     <Feature module={entry.module} name={entry.id} type="widgets" />
   </Card>
 }
-export function Dashboard({ catalog }: { catalog: Catalog }) {
+export function Widgets({ catalog }: { catalog: Catalog }) {
   const stored = usePreference<WidgetPreference[]>('widgets')
   const [draft, setDraft] = useState<WidgetPreference[] | null>(null)
   const { message } = App.useApp()
@@ -48,21 +48,8 @@ export function Dashboard({ catalog }: { catalog: Catalog }) {
   const configured = new Set(previous.map(item => item.key))
   const baseline = [...previous, ...Array.from(installed.keys()).filter(key => !configured.has(key)).map(key => ({ key, visible: true }))]
   const widgets = baseline.filter(item => item.visible && active.has(item.key))
-  const actions = catalog.extensions.filter(entry => entry.kind === 'action' && entry.route)
-  const date = new Intl.DateTimeFormat('ru', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
-  return <Page title="Обзор" description="Ваше личное рабочее пространство."
+  return <Page title="Виджеты"
     actions={<Button icon={<ControlOutlined />} disabled={!installed.size || !stored.data} onClick={() => { stored.save.reset(); setDraft(baseline) }}>Настроить виджеты</Button>}>
-    <Card className="welcome-card" variant="borderless">
-      <Typography.Text className="welcome-date">{date}</Typography.Text>
-      <Typography.Title level={2}>Личный дэшборд</Typography.Title>
-      <Flex gap={10} wrap align="center" className="welcome-actions">
-        {actions.slice(0, 3).map(item => <Link key={item.key} to={`${extensionPath(item.module, item.route!)}?action=${item.id}`}>
-          <Button icon={<Icon name={item.icon} />}>{item.label}</Button>
-        </Link>)}
-        <Link to="/settings"><Button className="welcome-secondary" icon={<SettingOutlined />}>Настройки</Button></Link>
-      </Flex>
-    </Card>
-    <div className="section-heading"><Typography.Title level={3}>Виджеты</Typography.Title></div>
     {stored.isPending ? <Loading /> : stored.error ? <Failure error={stored.error} retry={() => void stored.refetch()} />
       : widgets.length ? <div className="widget-grid">{widgets.map(item => <Widget key={item.key} entry={active.get(item.key)!} />)}</div>
       : <EmptyState text="Нет видимых виджетов" action={installed.size ? <Button onClick={() => setDraft(baseline)}>Настроить</Button>

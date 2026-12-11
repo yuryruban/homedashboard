@@ -5,6 +5,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH ?? 'playwright-core')
 
 test('shared training layout and responsive section navigation', async () => {
   const base = process.env.TEST_BASE_URL
+  const quickName = 'Быстрый старт · ' + Date.now()
   assert.ok(base && process.env.TEST_PASSWORD, 'Run against the isolated web app')
   const browser = await chromium.launch({ executablePath: process.env.TEST_CHROME, headless: true, args: ['--no-sandbox'] })
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true })
@@ -77,6 +78,49 @@ test('shared training layout and responsive section navigation', async () => {
     await actions.getByRole('menuitem', { name: 'Импорт JSON' }).click()
     await page.getByRole('dialog', { name: 'Импорт упражнений' }).getByRole('button', { name: 'Выбрать JSON' }).waitFor()
     await noOverflow()
+    await page.keyboard.press('Escape')
+    await navigation.getByRole('link', { name: 'Календарь', exact: true }).click()
+    await layout.getByRole('button', { name: 'Быстрые действия', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Быстрые действия' }).getByRole('button', { name: 'По шаблону', exact: true }).click()
+    const start = page.getByRole('dialog', { name: 'Быстрый старт тренировки' })
+    await start.getByRole('textbox', { name: 'Поиск шаблона' }).waitFor()
+    await start.getByText('Новая тренировка', { exact: true }).click()
+    await start.getByRole('textbox', { name: 'Название тренировки' }).fill(quickName)
+    await start.getByRole('button', { name: 'Начать тренировку', exact: true }).click()
+    await page.getByRole('heading', { level: 1, name: quickName, exact: true }).waitFor()
+    await page.getByRole('button', { name: 'К календарю' }).click()
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await layout.getByRole('button', { name: 'По шаблону', exact: true }).click()
+    await start.getByRole('textbox', { name: 'Поиск шаблона' }).fill(quickName)
+    await start.getByRole('radio', { name: new RegExp(quickName) }).check()
+    await start.getByRole('button', { name: 'Начать тренировку', exact: true }).evaluate(button => {
+      button.click()
+      button.click()
+    })
+    await page.getByRole('heading', { level: 1, name: quickName, exact: true }).waitFor()
+    const rows = await (await context.request.get(base + '/api/modules/traning/workouts')).json()
+    assert.equal(rows.filter(row => row.name === quickName).length, 2)
+    await page.getByRole('button', { name: 'К календарю' }).click()
+    for (const [label, button, status] of [
+      ['Новое занятие', 'Запланировать занятие', 'planned'],
+      ['Добавить результат', 'Добавить результат', 'completed'],
+    ]) {
+      if (status === 'completed') {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await layout.getByRole('button', { name: 'Быстрые действия', exact: true }).click()
+      }
+      await page.getByRole('button', { name: label, exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: label, exact: true })
+      await dialog.getByText('Новая тренировка', { exact: true }).click()
+      const name = quickName + ' ' + status
+      await dialog.getByRole('textbox', { name: 'Название тренировки' }).fill(name)
+      const saved = page.waitForResponse(response => response.url().endsWith('/api/modules/traning/workouts') &&
+        response.request().method() === 'PUT' && response.ok())
+      await dialog.getByRole('button', { name: button, exact: true }).click()
+      assert.equal((await (await saved).json()).workout.status, status)
+      if (status === 'completed') await page.getByRole('heading', { level: 1, name, exact: true }).waitFor()
+      else await dialog.waitFor({ state: 'hidden' })
+    }
     assert.deepEqual(failures, [])
   } finally {
     await browser.close()

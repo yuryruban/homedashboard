@@ -32,7 +32,7 @@ export function StudyLayout({ deck, name, title, children }: {
 
 export function SessionCategory({ target }: { target: Target | null }) {
   const label = !target ? 'Запоминание' : target.kind === 'list' ? listLabels[target.list]
-    : target.kind === 'stage' ? stages[target.stage - 1] : 'Выбранные карточки'
+    : target.kind === 'stage' ? stages[target.stage - 1] : target.kind === 'date' ? 'Повторения на ' + target.day : 'Выбранные карточки'
   return <Tag color="gold">{label}</Tag>
 }
 

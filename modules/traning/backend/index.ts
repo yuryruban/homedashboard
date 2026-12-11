@@ -3,8 +3,9 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
 import { z } from 'zod'
 import { Platform, validate } from '../../../core/backend/platform'
 import type { ModuleBackend } from '../../../core/backend/platform'
+import { calendarRange } from '../../../packages/sdk/calendar'
 import { backup, defaults, exercise, exercisePreferences, id, identifier, measurement, settings, template, templatePreferences, workout, workoutCompleted } from '../contracts'
-import type { Backup, Exercise, Settings, Workout } from '../contracts'
+import type { Backup, Exercise, Settings, Template, Workout } from '../contracts'
 import { addDays, fromLocal, localDate, records, startWeek } from '../calculations'
 import { Repository, exerciseKey, models, translate } from './repository'
 import { seed } from './seed'
@@ -16,6 +17,10 @@ const chunk = z.strictObject({ position: z.number().int().nonnegative().max(2_14
 const transport = z.object({ upload: identifier, parts: z.number().int().positive().max(2_147_483_647) })
   .strict()
 const planSeries = z.strictObject({ base: workout, ids: z.array(identifier), everyDays: z.number().int().min(1).max(365) })
+const weeklySeries = z.strictObject({ base: workout, seriesId: identifier, days: z.array(z.iso.date()).min(1).max(3660),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), timeZone: settings.shape.timeZone, createTemplate: z.boolean() })
+const seriesChange = z.strictObject({ anchor: identifier, scope: z.enum(['future', 'all']), action: z.enum(['cancel', 'move', 'edit']),
+  date: z.iso.date().optional(), name: z.string().trim().min(1).max(160).optional() })
 const exerciseIds = z.array(identifier).min(1).refine(ids => new Set(ids).size === ids.length)
 const exerciseBatch = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('update'), ids: exerciseIds, changes: exercisePreferences }),
@@ -106,7 +111,30 @@ class Training {
           throw new ConflictException('Тренировка с этим идентификатором уже существует')
         }
       }
-      const saved = await repo.saveWorkout({ ...input, writeToken: input.writeToken === previous?.writeToken ? undefined : input.writeToken })
+      const saved = await repo.saveWorkout({ ...input, quickStart: previous ? previous.quickStart : input.quickStart,
+        templateId: previous?.quickStart ? previous.templateId : input.templateId,
+        writeToken: input.writeToken === previous?.writeToken ? undefined : input.writeToken })
+      if (saved.quickStart === 'new' && saved.templateId === saved.id && (!previous || previous.status === 'active')) {
+        const existing = await tx.traningTemplate.findUnique({ where: { id: saved.id } })
+        // A user can delete a template independently of its workout.
+        if (!previous || existing) {
+          const templateItems = (value: Workout) => value.items.map(item => {
+            const result = value.results.find(row => row.itemId === item.id)
+            const { workingWeight, plannedSets, plannedReps } = result ?? {}
+            return { ...item, plan: { ...item.plan,
+              ...(workingWeight !== undefined ? { weight: workingWeight ?? undefined } : {}),
+              sets: plannedSets ?? item.plan.sets, reps: plannedReps ?? item.plan.reps,
+              restSeconds: result?.metrics.restSeconds ?? item.plan.restSeconds,
+            } }
+          })
+          const items = templateItems(saved)
+          if (!previous || JSON.stringify(templateItems(previous)) !== JSON.stringify(items)) {
+            const prior = existing?.payload as Template | undefined
+            await repo.saveTemplate({ id: saved.id, name: saved.name, sport: saved.sport, minutes: saved.minutes,
+              description: saved.description, note: '', archived: false, ...prior, items })
+          }
+        }
+      }
       const newCompletion = saved.status === 'completed' && previous?.status !== 'completed'
       const newRecords = newCompletion ? records(saved, await repo.workouts({ status: 'completed', startsAt: { lt: new Date(saved.startsAt) } })) : []
       if (newCompletion)
@@ -131,6 +159,62 @@ class Training {
       }
     })]
     return { count: await this.context.transaction(tx => new Repository(tx).insertWorkouts(copies)) }
+  }
+  async weekly(input: z.infer<typeof weeklySeries>) {
+    if (input.base.status !== 'planned' || input.base.revision !== 0 ||
+      new Set(input.days).size !== input.days.length || input.days.some((day, index) => index > 0 && day <= input.days[index - 1]))
+      throw new BadRequestException('Проверьте даты серии')
+    const duration = input.base.minutes * minute
+    let rows: Workout[]
+    try {
+      rows = input.days.map((day, index) => {
+        const start = fromLocal(day + 'T' + input.time, input.timeZone)
+        return { ...input.base, id: index ? crypto.randomUUID() : input.base.id, seriesId: input.seriesId,
+          startsAt: start, endsAt: new Date(Date.parse(start) + duration).toISOString() }
+      })
+    } catch { throw new BadRequestException('В серии есть несуществующее местное время') }
+    return this.context.transaction(async tx => {
+      const repo = new Repository(tx)
+      const existing = await tx.traningWorkout.findUnique({ where: { id: input.base.id } })
+      if (existing) {
+        const saved = await repo.getWorkout(input.base.id)
+        if (saved.seriesId === input.seriesId) return { count: rows.length }
+        throw new ConflictException('Идентификатор уже используется')
+      }
+      if (input.createTemplate) {
+        const { id, name, sport, minutes, description, note, items } = input.base
+        await repo.saveTemplate({ id, name, sport, minutes, description, note, items, archived: false })
+      }
+      return { count: await repo.insertWorkouts(rows) }
+    })
+  }
+  async changeSeries(input: z.infer<typeof seriesChange>) {
+    const prefs = await this.preferences.get()
+    return this.context.transaction(async tx => {
+      const repo = new Repository(tx)
+      const anchor = await repo.getWorkout(input.anchor)
+      if (!anchor.seriesId || anchor.status !== 'planned') throw new BadRequestException('Серия недоступна')
+      if (input.action === 'move' && !input.date || input.action === 'edit' && !input.name)
+        throw new BadRequestException('Укажите параметры изменения')
+      const original = localDate(anchor.startsAt, prefs.timeZone)
+      const delta = input.date ? Math.round((Date.parse(input.date) - Date.parse(original)) / 86400000) : 0
+      const rows = (await repo.workouts({ status: 'planned' })).filter(row => row.seriesId === anchor.seriesId &&
+        (input.scope === 'all' || Date.parse(row.startsAt) >= Math.max(Date.parse(anchor.startsAt), Date.now())))
+      for (const row of rows) {
+        let startsAt = row.startsAt
+        let endsAt = row.endsAt
+        if (input.action === 'move') {
+          try {
+            const local = localDate(row.startsAt, prefs.timeZone, true)
+            startsAt = fromLocal(addDays(local, delta) + local.slice(10), prefs.timeZone)
+            endsAt = new Date(Date.parse(startsAt) + Date.parse(row.endsAt) - Date.parse(row.startsAt)).toISOString()
+          } catch { throw new BadRequestException('В серии есть несуществующее местное время') }
+        }
+        await repo.saveWorkout({ ...row, startsAt, endsAt, name: input.action === 'edit' ? input.name! : row.name,
+          status: input.action === 'cancel' ? 'cancelled' : row.status })
+      }
+      return { count: rows.length }
+    })
   }
   async importCatalog(dto: unknown, preview: boolean) {
     const imported = validate(z.strictObject({ version: z.literal(1), exercises: z.array(z.unknown()), updateExisting: z.boolean().optional() }), dto)
@@ -293,6 +377,13 @@ class TrainingController {
     return this.service.body(body, input => this.service.context.transaction(tx => new Repository(tx).reorderPins(validate(format, input))))
   }
   @Get('workouts') workouts() { return this.service.run(() => this.service.repo.workouts()) }
+  @Get('calendar') calendar(@Query('from') from: unknown, @Query('to') to: unknown, @Query('today') today: unknown, @Query('zone') zone: unknown) {
+    const range = validate(calendarRange, { from, to })
+    const date = validate(z.iso.date(), today)
+    const timeZone = validate(settings.shape.timeZone, zone)
+    const at = (day: string) => new Date(fromLocal(day + 'T00:00', timeZone))
+    return this.service.run(() => this.service.repo.calendar(at(range.from), at(addDays(range.to, 1)), at(date), at(addDays(date, 1))))
+  }
   @Get('workouts/:key') getWorkout(@Param('key') key: string) {
     return this.service.run(() => this.service.repo.getWorkout(validate(identifier, key)))
   }
@@ -301,6 +392,12 @@ class TrainingController {
   }
   @Post('series') series(@Body() body: unknown) {
     return this.service.body(body, input => this.service.series(validate(planSeries, input)))
+  }
+  @Post('series/weekly') weekly(@Body() body: unknown) {
+    return this.service.body(body, input => this.service.weekly(validate(weeklySeries, input)))
+  }
+  @Post('series/change') changeSeries(@Body() body: unknown) {
+    return this.service.body(body, input => this.service.changeSeries(validate(seriesChange, input)))
   }
   @Get('measurements') measurements() { return this.service.run(() => this.service.repo.measurements()) }
   @Put('measurements') saveMeasurement(@Body() body: unknown) {

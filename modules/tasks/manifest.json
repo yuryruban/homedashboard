@@ -10,6 +10,7 @@
   "optional": {},
   "routes": ["board", "preferences"],
   "extensions": [
+    {"id":"overview","kind":"dashboard","label":"Задачи","icon":"tasks"},
     {"id":"tasks","kind":"menu","label":"Задачи","icon":"app","route":"board"},
     {"id":"today","kind":"widget","label":"Задачи на сегодня","icon":"app","route":"board"},
     {"id":"overdue","kind":"widget","label":"Просроченные задачи","icon":"app","route":"board"},

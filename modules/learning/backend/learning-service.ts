@@ -1,9 +1,10 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import { Platform } from '../../../core/backend/platform'
+import type { CalendarRange } from '../../../packages/sdk/calendar'
 import type { Prisma, LearningSession } from '../../../database/generated/client'
 import { completed, deckSettings, defaults, id, preferences } from '../contracts'
 import type { AnswerInput, CardContent, CardInput, DeckSettings, Feedback, LearningCard, MemorySession,
-  Result, StudyInput } from '../contracts'
+  LearningCalendar, Result, StudyInput } from '../contracts'
 import { advance, choices, dayAt, exerciseText, initialState, inList, nextReview, normalize, score, selectCards } from '../learning'
 import type { SessionState } from '../learning'
 import { LearningRepository, models } from './repository'
@@ -67,6 +68,49 @@ export class LearningService {
   private async zone(browser?: string) { return (await this.preferences.get()).timeZone ?? browser ?? 'UTC' }
   getPreferences() { return this.platform.modules.run(id, () => this.preferences.get()) }
   savePreferences(input: unknown) { return this.platform.modules.run(id, () => this.preferences.save(input)) }
+
+  calendar({ from, to }: CalendarRange, browser?: string): Promise<LearningCalendar> {
+    return this.read(async repo => {
+      const zone = await this.zone(browser)
+      const now = new Date()
+      const today = dayAt(now, zone)
+      const [decks, plans, reviews, calendarReviews] = await Promise.all([
+        repo.list(), repo.plans(from, to, today), repo.reviewsSince(new Date(now.getTime() - 48 * 3600_000)),
+        repo.calendarReviews(from, to, today),
+      ])
+      const repeats: LearningCalendar['repeats'] = []
+      const overdue: LearningCalendar['overdue'] = []
+      for (const deck of decks) {
+        const dates = new Map<string, number>()
+        let past = 0
+        for (const { progress } of deck.cards) {
+          if (!progress?.dueDay) continue
+          const day = progress.dueDay
+          if (day < today) past++
+          if ((day >= from && day <= to) || day === today) dates.set(day, (dates.get(day) ?? 0) + 1)
+        }
+        for (const [day, count] of dates) repeats.push({ deckId: deck.id, title: deck.title, day, count })
+        if (past) overdue.push({ deckId: deck.id, title: deck.title, count: past })
+      }
+      const titles = new Map(decks.map(deck => [deck.id, deck.title]))
+      const pendingDays = new Set(repeats.map(row => row.deckId + ':' + row.day))
+      const completedRepeats = new Map<string, LearningCalendar['completedRepeats'][number]>()
+      for (const { scheduledDay, sessionId, session: { deckId } } of calendarReviews) {
+        const key = deckId + ':' + scheduledDay
+        const title = titles.get(deckId)
+        if (scheduledDay && title && !pendingDays.has(key) && !completedRepeats.has(key)) {
+          completedRepeats.set(key, { deckId, title, day: scheduledDay, sessionId })
+        }
+      }
+      return { today, repeats, overdue, completedRepeats: [...completedRepeats.values()],
+        reviewed: reviews.filter(row => dayAt(row.createdAt, zone) === today).length,
+        plans: plans.map(({ deck, sessions, ...plan }) => ({ ...plan, title: deck.title, sessionId: sessions[0]?.id ?? null })) }
+    })
+  }
+
+  plan(deck: string, day: string) {
+    return this.write(deck, false, repo => repo.plan(deck, day))
+  }
 
   list(browser?: string) {
     return this.read(async repo => {
@@ -136,6 +180,9 @@ export class LearningService {
         await repo.lock(deckId)
         const deck = await repo.deck(deckId)
         const settings = settingsOf(deck.settings)
+        const plan = input.planId ? await repo.planned(input.planId, deckId) : null
+        if (input.planId && !plan) throw new NotFoundException('Занятие не найдено')
+        if (plan && (plan.completedAt || input.mode !== 'memory')) throw new BadRequestException('Занятие уже завершено или выбрана другая форма обучения')
         if (input.mode === 'flash') {
           const selected = this.selection(deck.cards, input, zone, settings.flashLimit, settings.shuffle)
           const cards = selected.map(({ id, term, definition }) => ({ id, term, definition }))
@@ -143,6 +190,15 @@ export class LearningService {
           return { mode: 'flash' as const, session: this.showFlash(session) }
         }
         const activeSession = deck.sessions.find(session => session.mode === 'memory')
+        const exactRepeat = input.target.kind === 'date' || input.target.kind === 'list' && input.target.list === 'overdue'
+        if ((plan || exactRepeat) && activeSession) {
+          const existing = await repo.session(activeSession.id, deckId)
+          const state = existing.state as unknown as SessionState
+          if ((plan && existing.planId === plan.id) ||
+              (!plan && !existing.planId && JSON.stringify(state?.target) === JSON.stringify(input.target))) {
+            return { mode: 'memory' as const, session: this.showSession(existing, settings.keyboard) }
+          }
+        }
         if (activeSession && !input.replaceActive) {
           throw new ConflictException('Сначала продолжите или завершите текущую сессию')
         }
@@ -152,7 +208,7 @@ export class LearningService {
         const state = { ...initialState(selected.map(card => indices.get(card.id)!)), target: input.target }
         this.prepareQuestion(state, snapshot)
         if (activeSession) await repo.abandon(activeSession.id, deckId)
-        const session = await repo.start(deckId, zone, snapshot, state)
+        const session = await repo.start(deckId, zone, snapshot, state, plan?.id)
         return { mode: 'memory' as const, session: this.showSession(session, settings.keyboard) }
       })
     })
@@ -247,9 +303,10 @@ export class LearningService {
         const hadError = errorCards.has(card.id)
         const review = nextReview(current, today, hadError)
         return { sessionId: id, cardId: card.id, fromStage: current.stage, toStage: review.stage,
-          dueDay: review.dueDay, hadError, createdAt: now }
+          dueDay: review.dueDay, scheduledDay: current.dueDay, hadError, createdAt: now }
       }))
       session = await repo.finish(id, now)
+      if (session.planId) await repo.completePlan(session.planId, now)
       await this.module.publish(completed, { sessionId: id, deckId, cardCount: session.cardCount, mode: 'memory' }, tx)
       return { session: this.showSession(session, keyboard, this.makeResult(session, attempts)), feedback }
     })

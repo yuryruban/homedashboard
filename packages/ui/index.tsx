@@ -1,24 +1,26 @@
 import { Alert, Button, Card, ConfigProvider, Empty, Flex, Result, Spin, Typography, theme } from 'antd'
 import ruRU from 'antd/locale/ru_RU'
-import { AppstoreOutlined, FileTextOutlined, FolderOutlined, HomeOutlined, LinkOutlined, SettingOutlined, StarOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, CheckSquareOutlined, FileTextOutlined, FolderOutlined, HomeOutlined, LinkOutlined,
+  ReadOutlined, SettingOutlined, StarOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 import type { IconName } from '../sdk'
 
 const iconMap = { home: HomeOutlined, app: AppstoreOutlined, folder: FolderOutlined, link: LinkOutlined,
-  notes: FileTextOutlined, settings: SettingOutlined, star: StarOutlined }
+  notes: FileTextOutlined, settings: SettingOutlined, star: StarOutlined,
+  tasks: CheckSquareOutlined, training: ThunderboltOutlined, learning: ReadOutlined }
 export function Icon({ name }: { name: IconName }) {
   const Component = iconMap[name] ?? AppstoreOutlined
-  return <Component />
+  return <Component aria-hidden />
 }
 export function DesignProvider({ dark, children }: { dark: boolean; children: ReactNode }) {
   return <ConfigProvider locale={ruRU} theme={{
     algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-    token: { colorPrimary: dark ? '#84a8ff' : '#325ed8', borderRadius: 10, fontSize: 14,
+    token: { colorPrimary: dark ? '#a294ff' : '#6048cc', borderRadius: 10, fontSize: 14,
       fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      colorBgLayout: dark ? '#101722' : '#f3f5f8', colorBgContainer: dark ? '#192331' : '#ffffff',
-      colorBorderSecondary: dark ? '#293747' : '#e7ebf2' },
-    components: { Menu: { darkItemBg: '#121d2c', darkSubMenuItemBg: '#121d2c', darkItemSelectedBg: '#263a57',
-      darkItemColor: '#b1bfd2', darkItemSelectedColor: '#fff', itemBorderRadius: 9 },
+      colorBgLayout: dark ? '#12121e' : '#f5f5fa', colorBgContainer: dark ? '#1c1c2c' : '#ffffff',
+      colorBorderSecondary: dark ? '#303045' : '#e7e6ef' },
+    components: { Menu: { darkItemBg: '#181827', darkSubMenuItemBg: '#181827', darkItemSelectedBg: '#362d5e',
+      darkItemColor: '#c4c4d9', darkItemSelectedColor: '#fff', itemBorderRadius: 10 },
       Card: { bodyPadding: 22 }, Button: { controlHeight: 36 }, Input: { controlHeight: 38 } },
   }}>{children}</ConfigProvider>
 }

@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common'
 import { Prisma } from '../../../database/generated/client'
-import type { Backup, Exercise, Measurement, Result, Template, Workout } from '../contracts'
+import type { Backup, Exercise, Measurement, Result, Template, Workout, WorkoutCalendarRow } from '../contracts'
 import { calculate } from '../calculations'
 import type { Measured } from '../calculations'
 import { enrichExercise, isBuiltinExercise } from './catalog-data'
@@ -110,6 +110,22 @@ export class Repository {
   }
   async workouts(where?: Prisma.TraningWorkoutWhereInput) {
     return (await this.db.traningWorkout.findMany({ where, include, orderBy: [{ startsAt: 'desc' }, { id: 'asc' }] })).map(toWorkout)
+  }
+  async calendar(from: Date, to: Date, startToday: Date, endToday: Date): Promise<WorkoutCalendarRow[]> {
+    const rows = await this.db.traningWorkout.findMany({
+      where: { status: { not: 'cancelled' }, OR: [
+        { startsAt: { gte: from, lt: to } }, { startsAt: { gte: startToday, lt: endToday } },
+        { status: { in: ['planned', 'missed', 'active'] }, startsAt: { lt: startToday } },
+        { status: 'completed', endsAt: { gte: startToday } },
+        { status: 'completed', payload: { path: ['finishedAt'], gte: startToday.toISOString(), lt: endToday.toISOString() } },
+      ] },
+      select: { id: true, status: true, startsAt: true, endsAt: true, payload: true },
+    })
+    return rows.map(({ id, startsAt, endsAt, status, payload }) => {
+      const { name, sport, minutes, scheduled, finishedAt, seriesId } = read<WorkoutCalendarRow>(payload)
+      return { id, name, sport, minutes, scheduled, finishedAt, seriesId, startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(), status: status as Workout['status'] }
+    })
   }
   async getWorkout(id: string) {
     const row = await this.db.traningWorkout.findUnique({ where: { id }, include })

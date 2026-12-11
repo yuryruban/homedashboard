@@ -64,6 +64,7 @@ export const recurrenceRule = z.strictObject({
   interval: z.number().int().min(1).max(365).default(1),
   unit: z.enum(['days', 'weeks', 'months', 'years']).default('days'),
   weekdays: z.array(weekdays).max(7).default([]),
+  habit: z.boolean().optional(),
 }).refine(value => new Set(value.weekdays).size === value.weekdays.length, { path: ['weekdays'] })
   .refine(value => value.frequency !== 'custom' || !value.weekdays.length || value.unit === 'days' || value.unit === 'weeks',
     { path: ['unit'], message: 'Дни недели можно задать для интервала в днях или неделях' })
@@ -104,6 +105,7 @@ const taskFields = z.strictObject({
   tagIds: z.array(taskId).max(30).refine(ids => new Set(ids).size === ids.length),
   startAt: instant.nullable(),
   dueAt: instant.nullable(),
+  allDay: z.boolean(),
   duration: z.number().int().min(1).max(525600).nullable(),
   parentId: taskId.nullable(),
   ...taskDetails.shape,
@@ -114,6 +116,10 @@ export const taskMove = z.strictObject({
   statusId: statusId.optional(),
   listId: listId.nullable().optional(),
   day: z.iso.date().optional(),
+  anchor: z.enum(['start', 'due']).optional(),
+  zone: z.string().min(1).max(100).refine(value => {
+    try { new Intl.DateTimeFormat('ru', { timeZone: value }); return true } catch { return false }
+  }).optional(),
   targetId: taskId.optional(),
   after: z.boolean().optional(),
 }).refine(value => value.statusId !== undefined || value.listId !== undefined || value.day !== undefined || value.targetId !== undefined)
@@ -136,6 +142,8 @@ export const taskQuery = z.strictObject({
   tag: taskId.optional(),
   sort: z.enum(sorts).optional(),
   unscheduled: z.literal('true').optional(),
+  includeCompleted: z.literal('true').optional(),
+  completedFrom: z.iso.date().optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(60),
@@ -145,6 +153,7 @@ export type TaskQuery = z.infer<typeof taskQuery>
 export type TaskPage = { tasks: Task[]; more: boolean }
 export type TaskStatistics = { day: number; week: number; month: number }
 export type TaskReminder = { id: string; taskId: string; title: string; dueAt: string; deliveredAt: string; readAt: string | null }
+export type ForecastTask = Pick<Task, 'id' | 'title' | 'startAt' | 'dueAt' | 'allDay'> & { occurrence: string; habit: boolean }
 export type Preferences = { settings: TaskSettings; timeZone: string }
 
 export const tasksService = defineService<{

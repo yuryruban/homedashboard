@@ -136,7 +136,8 @@ export function WorkoutExercise(props: ExerciseCardProps) {
               {stepWeight('Рабочий вес', weight, changeWeight)}</div>}
             <div className="workout-presets" aria-label="Быстрые подходы">
               {prefs.quick.map(({ sets, reps }, index) => <Button key={index} onClick={() =>
-                update(current => ({ ...current, sets: applyPreset(current, sets, reps, workingWeight(current, item)) }))}>{sets} × {reps}</Button>)}
+                update(current => ({ ...current, plannedSets: sets, plannedReps: reps,
+                  sets: applyPreset(current, sets, reps, workingWeight(current, item)) }))}>{sets} × {reps}</Button>)}
             </div>
           </div>
           <div className="workout-sets" data-weight={hasWeight || undefined}>
@@ -150,7 +151,8 @@ export function WorkoutExercise(props: ExerciseCardProps) {
                 { key: 'remove', label: 'Удалить подход', danger: true },
               ], onClick: ({ key }) => {
                 if (key === 'skip') props.setState(set, set.state === 'skipped' ? 'pending' : 'skipped')
-                if (key === 'remove') update(current => ({ ...current, sets: current.sets.filter(candidate => candidate.id !== set.id) }))
+                if (key === 'remove') update(current => ({ ...current, plannedSets: current.sets.length - 1,
+                  sets: current.sets.filter(candidate => candidate.id !== set.id) }))
               } }}><Button type="text" aria-label={'Действия подхода ' + (index + 1)}>{index + 1}</Button></TrainingMenu>
               {hasWeight && stepWeight('Вес подхода ' + (index + 1), set.weight, weight => changeSet(set, { weight }))}
               <StepControl name={'Повторения подхода ' + (index + 1)} step={1} max={2_147_483_647} value={set.reps}
@@ -162,7 +164,7 @@ export function WorkoutExercise(props: ExerciseCardProps) {
               {set.restSeconds !== undefined && <small className="workout-actual-rest">Фактический отдых {clockText(set.restSeconds)}</small>}
             </div>)}
           </div>
-          <Button icon={<PlusOutlined aria-hidden="true" />} onClick={() => update(current => ({ ...current,
+          <Button icon={<PlusOutlined aria-hidden="true" />} onClick={() => update(current => ({ ...current, plannedSets: current.sets.length + 1,
             sets: [...current.sets, newSet(current.sets.at(-1)?.reps ?? item.plan.reps ?? 0, workingWeight(current, item))],
           }))}>Добавить подход</Button>
         </>}

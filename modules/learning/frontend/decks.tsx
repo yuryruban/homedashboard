@@ -44,14 +44,23 @@ function ZoneEditor({ close }: { close: () => void }) {
   const result = useQuery({ queryKey: [...queryPrefix, 'preferences'],
     queryFn: () => runtime.request<{ timeZone: string | null }>(endpoint) })
   const save = useChange((timeZone: string | null) => runtime.request(endpoint, 'PUT', { timeZone }), close)
+  const clear = useChange(() => runtime.request(path, 'DELETE'))
   const zones = [...new Set([browserZone, 'UTC', ...(result.data?.timeZone ? [result.data.timeZone] : []),
     ...Intl.supportedValuesOf('timeZone')])]
-  return <Modal open title="Часовой пояс обучения" footer={null} onCancel={close}>
+  return <Modal open title="Настройки обучения" footer={null} onCancel={close}>
+    <Typography.Paragraph>Часовой пояс обучения</Typography.Paragraph>
     {result.isPending ? <Loading /> : result.error ? <Failure error={result.error} retry={() => void result.refetch()} /> :
       <Select aria-label="Часовой пояс" value={result.data?.timeZone ?? ''} disabled={save.isPending} showSearch
         style={{ width: '100%' }} options={[{ value: '', label: 'Как в браузере · ' + browserZone },
           ...zones.map(zone => ({ value: zone, label: zone }))]} onChange={value => save.mutate(value || null)} />}
     {save.error && <Failure error={save.error} />}
+    <Divider />
+    <Typography.Paragraph>Удалить все наборы, карточки, историю занятий и статистику. Это действие нельзя отменить.</Typography.Paragraph>
+    <Popconfirm title="Очистить весь каталог?" description="Все наборы, карточки и статистика будут удалены без возможности восстановления."
+      okText="Очистить" cancelText="Отмена" okButtonProps={{ danger: true }} onConfirm={() => clear.mutateAsync()}>
+      <Button danger loading={clear.isPending}>Очистить каталог</Button>
+    </Popconfirm>
+    {clear.error && <Failure error={clear.error} />}
   </Modal>
 }
 
@@ -77,7 +86,9 @@ function SettingsEditor({ deck, close }: { deck: Deck; close: () => void }) {
   const runtime = useRuntime()
   const [form] = Form.useForm<DeckSettings>()
   const save = useChange((input: DeckSettings) => runtime.request(path + '/' + deck.id + '/settings', 'PUT', input), close)
-  return <Modal open title="Настройки набора" onCancel={close} onOk={() => form.submit()} okText="Сохранить" confirmLoading={save.isPending}>
+  const clear = useChange(() => runtime.request(path + '/' + deck.id + '/cards', 'DELETE'), close)
+  return <Modal open title="Настройки набора" onCancel={close} onOk={() => form.submit()} okText="Сохранить" confirmLoading={save.isPending}
+    okButtonProps={{ disabled: clear.isPending }}>
     <Form form={form} layout="vertical" initialValues={deck.settings} onFinish={input =>
       save.mutate({ ...input, flashLimit: input.flashLimit ?? null, memoryLimit: input.memoryLimit ?? null })}>
       <Form.Item name="shuffle" label="Перемешивать карточки" valuePropName="checked"><Switch /></Form.Item>
@@ -92,6 +103,14 @@ function SettingsEditor({ deck, close }: { deck: Deck; close: () => void }) {
       ]} /></Form.Item>
     </Form>
     {save.error && <Failure error={save.error} />}
+    <Divider />
+    <Typography.Paragraph>Удалить все карточки этого набора, сессии, историю и статистику. Сам набор и его настройки сохранятся.</Typography.Paragraph>
+    <Popconfirm title="Очистить все карточки набора?"
+      description="Карточки, история и статистика будут удалены без возможности восстановления."
+      okText="Очистить" cancelText="Отмена" okButtonProps={{ danger: true }} onConfirm={() => clear.mutateAsync()}>
+      <Button danger loading={clear.isPending} disabled={save.isPending}>Очистить все карточки</Button>
+    </Popconfirm>
+    {clear.error && <Failure error={clear.error} />}
   </Modal>
 }
 

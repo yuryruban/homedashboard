@@ -1,12 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import type { TasksItem } from '../../../database/generated/client'
 import { Platform, validate } from '../../../core/backend/platform'
+import type { CalendarRange } from '../../../packages/sdk/calendar'
 import {
   defaults, emptyDetails, taskCreate, taskDetails, taskId, taskSettings, taskUpdate, tasksService, tasksCreated,
   tasksUpdated, tasksCompleted, tasksDeleted, tasksStatusChanged, tasksReminderDue, terminal,
 } from '../contracts'
-import type { TaskCreate, TaskDetails, TaskMove, TaskQuery, TaskSettings, TaskUpdate } from '../contracts'
-import { fromLocal, localDateTime, nextOccurrence, shiftLocal } from '../dates'
+import type { ForecastTask, TaskCreate, TaskDetails, TaskMove, TaskQuery, TaskSettings, TaskUpdate } from '../contracts'
+import { addDays, fromLocal, localDateTime, nextOccurrence, shiftLocal } from '../dates'
 import { models, TasksRepository } from './repository'
 import type { TasksDb } from './repository'
 
@@ -85,6 +86,31 @@ export class Tasks {
   }
 
   list(query: TaskQuery) { return this.run(async () => this.repo.list(query, await this.settings.get(), this.timeZone)) }
+  calendarReminders({ from, to }: CalendarRange) {
+    return this.run(async () => (await this.settings.get()).remindersEnabled ?
+      this.repo.calendarReminders(fromLocal(from, this.timeZone), fromLocal(addDays(to, 1), this.timeZone)) : [])
+  }
+  forecast({ from, to }: CalendarRange) {
+    return this.run(async () => {
+      const start = fromLocal(from, this.timeZone)
+      const end = fromLocal(addDays(to, 1), this.timeZone)
+      const projected: ForecastTask[] = []
+      for (const row of await this.repo.forecastSources(end)) {
+        const { recurrence } = taskDetails.parse(row.details)
+        const base = row.occurrenceAt
+        if (!base || recurrence?.mode !== 'schedule') continue
+        const anchor = row.recurrenceAnchorAt ?? base
+        for (let next = nextOccurrence(recurrence, base, anchor, this.timeZone); next < end;
+          next = nextOccurrence(recurrence, next, anchor, this.timeZone)) {
+          const { startAt, dueAt } = this.nextDates(row, base, next)
+          if (![startAt, dueAt].some(date => date && date >= start && date < end)) continue
+          projected.push({ id: row.id, title: row.title, allDay: row.allDay, habit: Boolean(recurrence.habit),
+            occurrence: next.toISOString(), startAt: startAt?.toISOString() ?? null, dueAt: dueAt?.toISOString() ?? null })
+        }
+      }
+      return projected
+    })
+  }
   statistics() { return this.run(async () => this.repo.statistics(new Date(), this.timeZone, (await this.settings.get()).weekStart)) }
   get(id: string) { return this.run(() => this.getTask(this.repo, validate(taskId, id))) }
 
@@ -178,7 +204,7 @@ export class Tasks {
     const occurrenceAt = details.recurrence ? startAt ?? dueAt ?? now : null
     const record = await repo.create({
       title: input.title, description: fields.description, statusId, priority: fields.priority ?? settings.defaultPriority,
-      listId, tagIds, startAt, dueAt, duration: fields.duration, parentId, details,
+      listId, tagIds, startAt, dueAt, allDay: fields.allDay, duration: fields.duration, parentId, details,
       occurrenceAt, recurrenceAnchorAt: occurrenceAt,
       nextAt: occurrenceAt && statusId !== 'cancelled' ? this.trigger({ startAt, dueAt }, details, occurrenceAt, occurrenceAt) : null,
       completedAt: statusId === 'done' ? now : null, position: await repo.tail(),
@@ -239,7 +265,7 @@ export class Tasks {
       ? null : this.trigger({ startAt, dueAt }, details, occurrenceAt, anchor)
     const result = await repo.edit(record.id, {
       title: fields.title, description: fields.description, statusId, listId, tagIds, startAt, dueAt, details,
-      duration: fields.duration, priority: fields.priority, parentId: fields.parentId, completedAt, position,
+      duration: fields.duration, allDay: fields.allDay, priority: fields.priority, parentId: fields.parentId, completedAt, position,
       occurrenceAt, recurrenceAnchorAt: anchor, nextAt,
     })
     await this.syncReminders(repo, result, details)
@@ -260,14 +286,15 @@ export class Tasks {
     return this.write(async (repo, tx) => {
       const record = await this.record(repo, id)
       const { statusId, listId, day, targetId, after } = move
+      const zone = record.allDay ? this.timeZone : move.zone ?? this.timeZone
       const input: TaskUpdate = defined({ statusId, listId })
       if (day) {
-        const original = record.dueAt ?? record.startAt
+        const original = move.anchor === 'start' ? record.startAt ?? record.dueAt : record.dueAt ?? record.startAt
         if (original) {
-          const moved = fromLocal(day + localDateTime(original, this.timeZone).slice(10), this.timeZone)
-          input.startAt = shiftLocal(record.startAt, original, moved, this.timeZone)?.toISOString() ?? null
-          input.dueAt = shiftLocal(record.dueAt, original, moved, this.timeZone)?.toISOString() ?? null
-        } else input.dueAt = fromLocal(day + 'T09:00:00', this.timeZone).toISOString()
+          const moved = fromLocal(day + localDateTime(original, zone).slice(10), zone)
+          input.startAt = shiftLocal(record.startAt, original, moved, zone)?.toISOString() ?? null
+          input.dueAt = shiftLocal(record.dueAt, original, moved, zone)?.toISOString() ?? null
+        } else input.dueAt = fromLocal(day + 'T09:00:00', zone).toISOString()
       }
       const target = targetId ? await this.record(repo, targetId) : null
       const position = target ? await repo.movePosition(id, record.position, target.position, after ?? false) : undefined
@@ -298,7 +325,7 @@ export class Tasks {
       const result = await this.insert(repo, tx, {
         title: source.title, description: source.description, priority: source.priority, listId: source.listId,
         tagIds: source.tagIds, startAt: source.startAt?.toISOString(), dueAt: source.dueAt?.toISOString(),
-        duration: source.duration, parentId: source.parentId, ...details,
+        duration: source.duration, allDay: source.allDay, parentId: source.parentId, ...details,
         checklist: details.checklist.map(item => ({ ...item, done: false })),
       }, settings, source)
       await repo.copyAttachments(id, result.id)
@@ -338,7 +365,7 @@ export class Tasks {
     const successor = await repo.create({
       title: record.title, description: record.description, statusId: settings.defaultStatus,
       listId: record.listId, tagIds: record.tagIds, priority: record.priority, duration: record.duration,
-      parentId: record.parentId, details: newDetails, predecessorId: record.id,
+      parentId: record.parentId, allDay: record.allDay, details: newDetails, predecessorId: record.id,
       ...dates, recurrenceAnchorAt: anchor, occurrenceAt: next, nextAt: this.trigger(dates, newDetails, next, anchor),
       position: await repo.tail(),
     })

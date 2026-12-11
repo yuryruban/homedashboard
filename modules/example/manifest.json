@@ -10,6 +10,7 @@
   "optional": {},
   "routes": ["notes", "preferences"],
   "extensions": [
+    {"id":"overview","kind":"dashboard","label":"Заметки","icon":"notes"},
     {"id":"notes","kind":"menu","label":"Заметки","icon":"notes","route":"notes"},
     {"id":"recent","kind":"widget","label":"Последние заметки","icon":"notes","route":"notes"},
     {"id":"find-notes","kind":"search","label":"Заметки","icon":"notes","route":"notes"},

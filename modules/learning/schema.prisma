@@ -9,6 +9,7 @@ model LearningDeck {
   settings    LearningDeckSettings?
   cards       LearningCard[]
   sessions    LearningSession[]
+  plans       LearningPlan[]
 
   @@map("learning_deck")
 }
@@ -60,11 +61,27 @@ model LearningSession {
   completedAt DateTime?
   abandonedAt DateTime?
   deck        LearningDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  planId      String? @db.Uuid
+  plan        LearningPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
   attempts    LearningAttempt[]
   reviews     LearningReview[]
 
   @@index([deckId, mode, completedAt])
+  @@index([planId])
   @@map("learning_session")
+}
+
+model LearningPlan {
+  id          String @id @default(uuid()) @db.Uuid
+  deckId      String @db.Uuid
+  day         String @db.VarChar(10)
+  completedAt DateTime?
+  deck        LearningDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  sessions    LearningSession[]
+
+  @@unique([deckId, day])
+  @@index([day])
+  @@map("learning_plan")
 }
 
 model LearningAttempt {
@@ -90,11 +107,13 @@ model LearningReview {
   toStage   Int
   hadError  Boolean
   dueDay    String? @db.VarChar(10)
+  scheduledDay String? @db.VarChar(10)
   createdAt DateTime
   session   LearningSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   card      LearningCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
 
   @@id([sessionId, cardId])
   @@index([cardId, createdAt])
+  @@index([scheduledDay])
   @@map("learning_review")
 }

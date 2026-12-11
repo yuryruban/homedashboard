@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { Prisma } from '../../../database/generated/client'
 import { Platform, validate } from '../../../core/backend/platform'
 import type { ModuleBackend } from '../../../core/backend/platform'
+import { calendarRange } from '../../../packages/sdk/calendar'
+import type { CalendarRange } from '../../../packages/sdk/calendar'
 import { noteChanged, noteInput, noteSettings, notesService } from '../contracts'
 import type { NoteInput } from '../contracts'
 import { NotesRepository } from './repository'
@@ -15,7 +17,7 @@ const listing = z.strictObject({
   q: z.string().trim().min(2).max(120).optional(),
 })
 const bodySchema = { type: 'object', required: ['title', 'body'], properties: {
-  title: { type: 'string', maxLength: 120 }, body: { type: 'string', maxLength: 5000 },
+  title: { type: 'string', maxLength: 120 }, body: { type: 'string', maxLength: 5000 }, calendarDay: { type: 'string', format: 'date', nullable: true },
 } }
 
 @Injectable()
@@ -42,6 +44,7 @@ class Notes {
   list({ limit, offset, q }: z.infer<typeof listing>) {
     return this.platform.modules.run(id, () => this.repo.list(limit, offset, q))
   }
+  calendar(range: CalendarRange) { return this.platform.modules.run(id, () => this.repo.calendar(range)) }
 
   get(noteId: string) {
     return this.platform.modules.run(id, async () => {
@@ -95,6 +98,7 @@ class NotesController {
   @ApiQuery({ name: 'q', type: 'string', required: false })
   list(@Query() query: unknown) { return this.notes.list(validate(listing, query)) }
   @Get('overview') overview() { return this.notes.overview() }
+  @Get('calendar') calendar(@Query() query: unknown) { return this.notes.calendar(validate(calendarRange, query)) }
   @Get('preferences') preferences() { return this.notes.preferences() }
   @Put('preferences')
   @ApiBody({ schema: { type: 'object', required: ['recentLimit'], properties: { recentLimit: { type: 'integer', minimum: 1, maximum: 10 } } } })

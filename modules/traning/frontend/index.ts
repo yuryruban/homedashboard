@@ -12,8 +12,10 @@ import { TemplatesPage } from './templates'
 import { TemplateBuilderPage } from './template-builder'
 import { Active, Goals, Next, Nutrition, Records, Today, Week, Weight } from './widgets'
 import { root, trainingRoute } from './layout'
+import { trainingDashboard } from './dashboard'
 
 export const frontend: ModuleFrontend = {
+  dashboard: { overview: trainingDashboard },
   routes: { calendar: trainingRoute(CalendarPage), exercises: trainingRoute(CatalogPage), templates: trainingRoute(TemplatesPage), 'template-builder': trainingRoute(TemplateBuilderPage),
     'exercise-view': trainingRoute(ExerciseViewPage), 'exercise-editor': trainingRoute(ExerciseEditorPage),
     measurements: trainingRoute(MeasurementsPage), progress: trainingRoute(ProgressPage), preferences: trainingRoute(PreferencesPage) },

@@ -24,6 +24,7 @@ export function StudyPage() {
   const parsed = studyInput.safeParse({
     mode: params.get('mode'), zone: browserZone,
     target: location.state?.target ?? (params.has('selection') ? { kind: 'selection', ids: params.get('selection')!.split(',') }
+      : params.has('date') ? { kind: 'date', day: params.get('date') }
       : params.has('stage') ? { kind: 'stage', stage: Number(params.get('stage')) }
       : { kind: 'list', list: params.get('list') ?? 'all' }),
   })
@@ -58,6 +59,7 @@ function Start({ deck, input }: { deck: string; input: StudyInput }) {
     ...lists.map(list => ({ value: list, label: listLabels[list] })),
     ...(original.kind === 'stage' ? [{ value: 'stage', label: 'Интервал · ' + stages[original.stage - 1] }] : []),
     ...(original.kind === 'selection' ? [{ value: 'selection', label: 'Выбранные вручную' }] : []),
+    ...(original.kind === 'date' ? [{ value: 'date', label: 'Повторения на ' + original.day }] : []),
   ]
   return <StudyLayout deck={deck} name={data?.title} title={'Начать · ' + title}>
     <div className="learning-study">

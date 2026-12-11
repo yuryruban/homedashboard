@@ -5,7 +5,7 @@ import { defaults } from '../contracts'
 import type { SessionState } from '../learning'
 
 export const models = ['learningDeck', 'learningDeckSettings', 'learningCard', 'learningProgress',
-  'learningSession', 'learningAttempt', 'learningReview'] as const
+  'learningSession', 'learningAttempt', 'learningReview', 'learningPlan'] as const
 type Db = Pick<Prisma.TransactionClient, typeof models[number]>
 const active = { completedAt: null, abandonedAt: null }
 const activeSessions = { where: active, select: { id: true, mode: true } } as const
@@ -31,6 +31,33 @@ export class LearningRepository {
     })
   }
 
+  plans(from: string, to: string, today: string) {
+    return this.db.learningPlan.findMany({
+      where: { OR: [{ day: { gte: from, lte: to } }, { day: today }, { day: { lt: today }, completedAt: null }] },
+      select: { id: true, deckId: true, day: true, deck: { select: { title: true } },
+        sessions: { where: { completedAt: { not: null } }, select: { id: true }, take: 1, orderBy: { completedAt: 'desc' } } },
+    })
+  }
+  planned(id: string, deckId: string) {
+    return this.db.learningPlan.findFirst({ where: { id, deckId } })
+  }
+  plan(deckId: string, day: string) {
+    return this.db.learningPlan.upsert({ where: { deckId_day: { deckId, day } }, create: { deckId, day }, update: {} })
+  }
+  completePlan(id: string, completedAt: Date) {
+    return this.db.learningPlan.update({ where: { id }, data: { completedAt } })
+  }
+  reviewsSince(start: Date) {
+    return this.db.learningReview.findMany({ where: { createdAt: { gte: start } }, select: { createdAt: true } })
+  }
+  calendarReviews(from: string, to: string, today: string) {
+    return this.db.learningReview.findMany({
+      where: { OR: [{ scheduledDay: { gte: from, lte: to } }, { scheduledDay: today }] },
+      select: { scheduledDay: true, sessionId: true, session: { select: { deckId: true } } },
+      orderBy: [{ createdAt: 'desc' }, { sessionId: 'asc' }],
+    })
+  }
+
   async deck(id: string) {
     const deck = await this.db.learningDeck.findUnique({ where: { id }, include: {
       settings: true, sessions: activeSessions,
@@ -48,6 +75,14 @@ export class LearningRepository {
   }
   async remove(id: string) {
     await this.db.learningDeck.delete({ where: { id } })
+  }
+  async clearCatalog() {
+    await this.db.learningDeck.deleteMany()
+  }
+  async clearCards(deckId: string) {
+    await this.db.learningPlan.deleteMany({ where: { deckId } })
+    await this.db.learningSession.deleteMany({ where: { deckId } })
+    await this.db.learningCard.deleteMany({ where: { deckId } })
   }
   settings(deckId: string) {
     return this.db.learningDeckSettings.findUnique({ where: { deckId } })
@@ -97,9 +132,9 @@ export class LearningRepository {
     if (!session) throw new NotFoundException('Сессия не найдена')
     return session
   }
-  start(deckId: string, timeZone: string, snapshot: CardContent[], state: SessionState) {
+  start(deckId: string, timeZone: string, snapshot: CardContent[], state: SessionState, planId?: string) {
     return this.db.learningSession.create({ data: { deckId, mode: 'memory', timeZone, cardCount: state.selected.length, snapshot: snapshot.map(card => ({ ...card })),
-      state: { ...state } } })
+      state: { ...state }, planId } })
   }
   async startFlash(deckId: string, timeZone: string, cards: CardContent[]) {
     await this.db.learningSession.updateMany({ where: { ...active, deckId, mode: 'flash' },

@@ -26,7 +26,7 @@ for (const dir of dirs) {
     throw new Error(`${id}: повтор маршрута или расширения`)
   }
   for (const entry of extensions) {
-    if ((entry.kind !== 'widget' && !entry.route) || (entry.route && !routes.includes(entry.route))) {
+    if ((!['widget', 'dashboard'].includes(entry.kind) && !entry.route) || (entry.route && !routes.includes(entry.route))) {
       throw new Error(`${id}: расширение ${entry.id} ссылается на неизвестный маршрут`)
     }
   }

@@ -1,4 +1,6 @@
 import { TrainingDialog, TrainingLayout } from './layout'
+import { QuickStart } from './quick-start'
+import type { StartMode } from './quick-start'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowRightOutlined, BellOutlined, BookOutlined, CalendarOutlined, PlayCircleOutlined,
@@ -15,18 +17,18 @@ import { CalendarGrid, WeekSummary, WorkoutCard, readableDay, workoutTime } from
 
 export type Saved = { workout: Workout; records: string[] }
 type EditRequest = { initial?: Workout; source?: Template; exercise?: Exercise; mode: 'planned' | 'completed' | 'active';
-  date: string; quick?: 'template' | 'series' }
+  date: string; quick?: 'series'; name?: string }
 function toTemplate(value: Workout): Template {
   const { id, name, sport, minutes, items, description, note } = value
   return { id, name, sport, minutes, items, description, note, archived: false }
 }
 
-function CalendarEditor({ close, initial, source, exercise, mode, date, quick, prefs, onSaved }: EditRequest & {
+function CalendarEditor({ close, initial, source, exercise, mode, date, quick, name, prefs, onSaved }: EditRequest & {
   close: () => void; prefs: Settings; onSaved: (id: string) => void
 }) {
   const [draft, setDraft] = useState(() => initial ? toTemplate(initial) : source ? {
     ...source, id: crypto.randomUUID(), items: source.items.map(item => ({ ...item, id: crypto.randomUUID() })),
-  } : exercise ? { ...blankTemplate(), name: exercise.name, sport: exercise.sport, items: [snapshot(exercise, prefs)] } : blankTemplate())
+  } : exercise ? { ...blankTemplate(), name: exercise.name, sport: exercise.sport, items: [snapshot(exercise, prefs)] } : { ...blankTemplate(), name: name ?? '' })
   const [templateId, setTemplateId] = useState(initial?.templateId ?? source?.id)
   const [start, setStart] = useState(initial ? localDate(initial.startsAt, prefs.timeZone, true) :
     mode === 'active' ? localDate(new Date(), prefs.timeZone, true) : date + 'T18:00')
@@ -57,6 +59,7 @@ function CalendarEditor({ close, initial, source, exercise, mode, date, quick, p
         results: initial?.results.filter(result => draft.items.some(item => item.id === result.itemId)) ?? [],
         elapsed: initial?.elapsed ?? (mode === 'completed' ? draft.minutes * 60 : 0),
         feeling: initial?.feeling ?? '', intensity: initial?.intensity, session: initial?.session,
+        seriesId: initial?.seriesId,
         runningSince: initial ? initial.runningSince : mode === 'active' ? current : undefined,
         finishedAt: initial ? initial.finishedAt : mode === 'completed' ? endsAt : undefined,
       }
@@ -67,13 +70,12 @@ function CalendarEditor({ close, initial, source, exercise, mode, date, quick, p
       } else save.mutate(parsed.data, { onSuccess: () => { close(); if (value.status !== 'planned') onSaved(value.id) } })
     } catch (error) { setError((error as Error).message) }
   }
-  return <TrainingDialog open mobile={false} className="traning-modal" title={initial?.revision ? 'Изменить тренировку' : mode === 'completed' ? 'Проведённая тренировка' :
-    mode === 'active' ? 'Начать тренировку' : quick === 'series' ? 'Запланировать серию' :
-      quick === 'template' ? 'Создать по шаблону' : 'Запланировать тренировку'} width={740}
+  return <TrainingDialog open mobile={false} className="traning-modal quick-start-dialog" title={initial?.revision ? 'Изменить тренировку' : mode === 'completed' ? 'Проведённая тренировка' :
+    mode === 'active' ? 'Начать тренировку' : quick === 'series' ? 'Запланировать серию' : 'Запланировать тренировку'} width={740}
     onCancel={close} onOk={submit} okText="Сохранить" cancelText="Отмена" confirmLoading={save.isPending || series.isPending}>
     {(error || save.error || series.error) && <Alert type="error" title={error || save.error?.message || series.error?.message} />}
     <DataState query={templates} />
-    {!initial && <Select autoFocus={quick === 'template'} aria-label="Создать на основе шаблона" placeholder="На основе шаблона" value={templateId} showSearch optionFilterProp="label" onChange={applyTemplate}
+    {!initial && <Select aria-label="Создать на основе шаблона" placeholder="На основе шаблона" value={templateId} showSearch optionFilterProp="label" onChange={applyTemplate}
       style={{ width: '100%', marginBlock: 8 }} options={templates.data?.filter(value => !value.archived).map(value => ({ value: value.id, label: value.name }))} />}
     <RoutineFields value={draft} setValue={setDraft} prefs={prefs}>
       <div className="traning-fields" style={{ marginBottom: 12 }}>
@@ -107,6 +109,12 @@ export function CalendarPage() {
   })
   const [selected, setSelected] = useState<string>()
   const [editing, setEditing] = useState<EditRequest>()
+  const [startMode, setStartMode] = useState<StartMode>()
+  const [quickEntry, setQuickEntry] = useState<'planned' | 'completed' | 'series'>()
+  const [seriesScope, setSeriesScope] = useState<'future' | 'all'>('future')
+  const [seriesAction, setSeriesAction] = useState<'cancel' | 'move' | 'edit'>()
+  const [seriesValue, setSeriesValue] = useState('')
+  const seriesWrite = useWrite('series/change', 'POST')
   const [popupId, setPopup] = useState<string>()
   const [moveDate, setMoveDate] = useState<string>()
   const [panel, setPanel] = useState<'actions' | 'notices' | 'upcoming' | 'search'>()
@@ -143,8 +151,9 @@ export function CalendarPage() {
     if (calendarAction === 'start-workout' && !list.data) return
     if (calendarAction === 'start-workout' && active) setParams({ workout: active.id }, { replace: true })
     else {
-      if (['start-workout', 'plan-workout', 'log-workout'].includes(calendarAction)) setEditing({
-        mode: calendarAction === 'start-workout' ? 'active' : calendarAction === 'log-workout' ? 'completed' : 'planned', date: today,
+      if (calendarAction === 'start-workout') setStartMode('new')
+      if (['plan-workout', 'log-workout'].includes(calendarAction)) setEditing({
+        mode: calendarAction === 'log-workout' ? 'completed' : 'planned', date: today,
       })
       setParams({}, { replace: true })
     }
@@ -201,14 +210,14 @@ export function CalendarPage() {
     onIncoming={() => setParams({ workout: current }, { replace: true })} />
   const edit = (request: EditRequest) => { setPanel(undefined); setPopup(undefined); setEditing(request) }
   const actions = [
-    { label: 'Новое занятие', Icon: CalendarOutlined, run: () => edit({ mode: 'planned', date }) },
+    { label: 'Новое занятие', Icon: CalendarOutlined, run: () => { setPanel(undefined); setQuickEntry('planned') } },
     { label: active ? 'Продолжить тренировку' : 'Начать тренировку', Icon: PlayCircleOutlined, run: () => {
       if (active) { setPanel(undefined); open(active.id) }
-      else edit({ mode: 'active', date: today })
+      else { setPanel(undefined); setStartMode('new') }
     } },
-    { label: 'По шаблону', Icon: BookOutlined, run: () => edit({ mode: 'planned', date, quick: 'template' }) },
-    { label: 'Серия занятий', Icon: ScheduleOutlined, run: () => edit({ mode: 'planned', date, quick: 'series' }) },
-    { label: 'Добавить результат', Icon: PlusOutlined, run: () => edit({ mode: 'completed', date }) },
+    { label: 'По шаблону', Icon: BookOutlined, run: () => { setPanel(undefined); setStartMode('template') } },
+    { label: 'Серия занятий', Icon: ScheduleOutlined, run: () => { setPanel(undefined); setQuickEntry('series') } },
+    { label: 'Добавить результат', Icon: PlusOutlined, run: () => { setPanel(undefined); setQuickEntry('completed') } },
   ]
   const quickActions = actions.map(({ label, Icon, run }) =>
     <Button key={label} icon={<Icon aria-hidden="true" />} onClick={run}>{label}</Button>)
@@ -233,6 +242,8 @@ export function CalendarPage() {
           <Badge count={notices.data?.length}><Button aria-label="Напоминания" icon={<BellOutlined />} onClick={() => setPanel('notices')} /></Badge>
         </>} overlays={<>
       {editing && <CalendarEditor {...editing} prefs={prefs} close={() => setEditing(undefined)} onSaved={open} />}
+      {(startMode || quickEntry) && <QuickStart initial={startMode ?? 'template'} action={quickEntry} date={date} timeZone={prefs.timeZone}
+        workouts={all} close={() => { setStartMode(undefined); setQuickEntry(undefined) }} open={open} />}
       {popup && <TrainingDialog open footer={null} title={popup.name} onCancel={() => setPopup(undefined)}>
         <Flex vertical gap={12} className="training-details">
           <Flex wrap><Sport value={popup.sport} /><WorkoutStatus row={popup} /></Flex>
@@ -249,13 +260,14 @@ export function CalendarPage() {
               onClick={() => { setError(''); setMoveDate(localDate(popup.startsAt, prefs.timeZone)) }}>Перенести</Button>}
             <Button onClick={() => edit({
               initial: { ...popup, id: crypto.randomUUID(), revision: 0, status: 'planned', templateId: undefined, templateUsedAt: undefined,
-                elapsed: 0, results: [], finishedAt: undefined, runningSince: undefined, intensity: undefined, feeling: '', session: undefined,
+                elapsed: 0, results: [], finishedAt: undefined, runningSince: undefined, intensity: undefined, feeling: '', session: undefined, seriesId: undefined,
                 items: popup.items.map(item => ({ ...item, id: crypto.randomUUID() })) },
               mode: 'planned', date,
             })}>Копировать</Button>
             {['planned', 'active'].includes(popup.status) && <Popconfirm title="Отменить тренировку?" onConfirm={() =>
               write.mutateAsync({ ...popup, status: 'cancelled', runningSince: undefined }).then(() => setPopup(undefined))}>
               <Button danger disabled={write.isPending}>Отменить</Button></Popconfirm>}
+            {popup.seriesId && popup.status === 'planned' && <Button onClick={() => { setSeriesAction('edit'); setSeriesValue(popup.name) }}>Управление серией</Button>}
           </Flex> : <>
             {error && <Alert type="error" title={error} />}
             <label>Новая дата ({prefs.timeZone})<Input type="date" value={moveDate} onChange={event => setMoveDate(event.target.value)} /></label>
@@ -266,6 +278,21 @@ export function CalendarPage() {
               <Button onClick={() => setMoveDate(undefined)}>Назад</Button>
             </Flex>
           </>}
+        </Flex>
+      </TrainingDialog>}
+      {popup && seriesAction && <TrainingDialog open title="Управление серией" onCancel={() => setSeriesAction(undefined)}
+        okText="Применить" confirmLoading={seriesWrite.isPending} onOk={() => seriesWrite.mutate({
+          anchor: popup.id, scope: seriesScope, action: seriesAction,
+          ...(seriesAction === 'move' ? { date: seriesValue } : seriesAction === 'edit' ? { name: seriesValue } : {}),
+        }, { onSuccess: () => { setSeriesAction(undefined); setPopup(undefined) } })}>
+        <Flex vertical gap={10}>
+          <Select aria-label="Действие с серией" value={seriesAction} onChange={value => { setSeriesAction(value); setSeriesValue(value === 'edit' ? popup.name : localDate(popup.startsAt, prefs.timeZone)) }}
+            options={[{ value: 'edit', label: 'Изменить название' }, { value: 'move', label: 'Перенести' }, { value: 'cancel', label: 'Отменить занятия' }]} />
+          <Select aria-label="Область серии" value={seriesScope} onChange={setSeriesScope}
+            options={[{ value: 'future', label: 'Выбранное и будущие' }, { value: 'all', label: 'Вся серия' }]} />
+          {seriesAction !== 'cancel' && <Input aria-label={seriesAction === 'edit' ? 'Название серии' : 'Новая дата серии'}
+            type={seriesAction === 'move' ? 'date' : 'text'} value={seriesValue} onChange={event => setSeriesValue(event.target.value)} />}
+          <Typography.Text type="secondary">Изменяются запланированные занятия. Проведённые тренировки сохраняются.</Typography.Text>
         </Flex>
       </TrainingDialog>}
       {panel === 'actions' && <TrainingDialog open footer={null} title="Быстрые действия" onCancel={() => setPanel(undefined)}>

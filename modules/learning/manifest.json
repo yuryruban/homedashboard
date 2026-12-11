@@ -10,6 +10,7 @@
   "optional": {},
   "routes": ["decks", "study", "statistics", "history"],
   "extensions": [
+    {"id":"overview","kind":"dashboard","label":"Обучение","icon":"learning"},
     {"id":"decks","kind":"menu","label":"Обучение","icon":"app","route":"decks"},
     {"id":"study-today","kind":"action","label":"Учить сегодня","icon":"app","route":"decks"}
   ]

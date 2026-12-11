@@ -76,6 +76,26 @@ test('Training HTTP diary, outbox, import validation, revisions and module lifec
     results: [], elapsed: 0, feeling: '' }
   const scheduled = (await write('workouts', planned)).workout
   assert.equal(scheduled.revision, 1)
+  const weeklyBase = { ...planned, id: randomUUID(), name: 'Недельная серия' }
+  const seriesId = randomUUID()
+  assert.equal((await write('series/weekly', { base: weeklyBase, seriesId, days: ['2027-03-22', '2027-03-29'],
+    time: '18:30', timeZone: 'Europe/Berlin', createTemplate: false }, 201, 'POST')).count, 2)
+  const weeklyRows = (await get('workouts')).filter(row => row.seriesId === seriesId).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  assert.equal(Date.parse(weeklyRows[1].startsAt) - Date.parse(weeklyRows[0].startsAt), 167 * 3600000)
+  const completedWeekly = await write('workouts', { ...weeklyRows[0], status: 'completed', finishedAt: weeklyRows[0].endsAt })
+  await write('series/change', { anchor: weeklyRows[1].id, scope: 'all', action: 'edit', name: 'Обновлённая серия' }, 201, 'POST')
+  assert.equal((await get('workouts/' + weeklyRows[0].id)).name, completedWeekly.workout.name)
+  assert.equal((await get('workouts/' + weeklyRows[1].id)).name, 'Обновлённая серия')
+  const quickId = randomUUID()
+  const quick = { ...planned, id: quickId, templateId: quickId, quickStart: 'new', status: 'active', name: 'Быстрый старт', items: [] }
+  const started = (await write('workouts', quick)).workout
+  assert.equal((await write('workouts', quick)).workout.revision, started.revision)
+  await write('workouts', { ...started, items: [entry], results: [{ itemId: entry.id, state: 'pending',
+    workingWeight: 65, plannedSets: 4, plannedReps: 10, note: 'Фактический комментарий',
+    metrics: {}, sets: [{ reps: 6, weight: 80, state: 'done' }] }] })
+  const quickTemplate = (await get('templates')).find(row => row.id === quickId)
+  assert.deepEqual(quickTemplate.items[0].plan, { sets: 4, reps: 10, weight: 65 })
+  assert.equal(quickTemplate.items[0].note, '')
   const repeating = [randomUUID(), randomUUID()]
   const repeatBase = { ...planned, id: randomUUID(), name: 'Серия' }
   assert.deepEqual(await write('series', { base: repeatBase, ids: repeating, everyDays: 7 }, 201, 'POST'), { count: 3 })

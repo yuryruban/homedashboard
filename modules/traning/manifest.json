@@ -20,6 +20,7 @@
     "preferences"
   ],
   "extensions": [
+    {"id":"overview","kind":"dashboard","label":"Тренировки","icon":"training"},
     {
       "id": "calendar",
       "kind": "menu",

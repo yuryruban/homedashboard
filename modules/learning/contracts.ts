@@ -34,17 +34,28 @@ export const preferences = z.strictObject({ timeZone: timeZone.nullable() })
 export const zoneQuery = z.strictObject({ zone: timeZone.optional() })
 export const lists = ['all', 'new', 'overdue', 'today', 'tomorrow', 'week', 'month', 'learned', 'due', 'focus'] as const
 export const target = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('date'), day: z.iso.date() }),
   z.strictObject({ kind: z.literal('list'), list: z.enum(lists) }),
   z.strictObject({ kind: z.literal('stage'), stage: z.number().int().min(1).max(7) }),
   z.strictObject({ kind: z.literal('selection'), ids: z.array(identifier).min(1) }),
 ])
 export const studyMode = z.enum(['flash', 'memory'])
 export const studyInput = z.strictObject({
+  planId: identifier.optional(),
   mode: studyMode,
   replaceActive: z.boolean().optional(),
   target,
   zone: timeZone.optional(),
 })
+export const planInput = z.strictObject({ deckId: identifier, day: z.iso.date() })
+export interface LearningCalendar {
+  today: string
+  reviewed: number
+  repeats: { deckId: string; title: string; day: string; count: number }[]
+  completedRepeats: { deckId: string; title: string; day: string; sessionId: string }[]
+  overdue: { deckId: string; title: string; count: number }[]
+  plans: { id: string; deckId: string; title: string; day: string; sessionId: string | null }[]
+}
 export const answerInput = z.strictObject({
   sequence: z.number().int().min(0).max(2147483647),
   answer: z.string().max(4000),

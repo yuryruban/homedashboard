@@ -162,6 +162,7 @@ export function useJournal(initial: Workout, stored?: StoredDraft) {
         client.setQueryData([...key, 'workouts/' + initial.id], saved.workout)
         void client.invalidateQueries({ queryKey: [...key, 'workouts'] })
         void client.invalidateQueries({ queryKey: [...key, 'notices'] })
+        if (saved.workout.quickStart === 'new') void client.invalidateQueries({ queryKey: [...key, 'templates'] })
       } catch (failure) {
         const status = failure instanceof Error && 'status' in failure && typeof failure.status === 'number' ? failure.status : undefined
         if (status === 409) {

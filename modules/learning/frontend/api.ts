@@ -20,6 +20,7 @@ export function studyRoute(id: string, mode: 'flash' | 'memory', target: Target)
   const params = new URLSearchParams({ deck: id, mode })
   if (target.kind === 'list') params.set('list', target.list)
   if (target.kind === 'stage') params.set('stage', String(target.stage))
+  if (target.kind === 'date') params.set('date', target.day)
   return '/modules/learning/study?' + params
 }
 export function sessionRoute(deckId: string, sessionId: string) {

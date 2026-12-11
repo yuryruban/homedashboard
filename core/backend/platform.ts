@@ -5,7 +5,7 @@ import { z } from 'zod'
 import semver from 'semver'
 import type { EventContract, Extension, Manifest, ServiceContract } from '../../packages/sdk'
 import { manifests, ownership } from '../generated/manifests'
-import { appearanceSchema, menuSchema, widgetsSchema } from '../../packages/sdk/system'
+import { appearanceSchema, dashboardSchema, defaultDashboard, menuSchema, widgetsSchema } from '../../packages/sdk/system'
 import { createHash } from 'node:crypto'
 
 export const CONFIG = Symbol('config')
@@ -374,6 +374,7 @@ export class Platform {
     }),
     widgets: () => this.extensions.entries.filter(entry => entry.kind === 'widget').map(entry => ({ key: entry.key, visible: true })),
     appearance: () => ({ theme: 'light' as const }),
+    dashboard: defaultDashboard,
   }
 
   async preference(key: keyof typeof this.defaults) {
@@ -420,7 +421,8 @@ export class Platform {
       const widgets = validate(widgetsSchema, input)
       if (new Set(widgets.map(item => item.key)).size !== widgets.length) throw new BadRequestException('Повтор виджета')
       value = widgets.filter(item => entries.has(item.key))
-    } else value = validate(appearanceSchema, input)
+    } else if (key === 'dashboard') value = validate(dashboardSchema, input)
+    else value = validate(appearanceSchema, input)
 
     try {
       return await this.db.$transaction(async tx => {

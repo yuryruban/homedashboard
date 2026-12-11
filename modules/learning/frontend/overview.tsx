@@ -61,7 +61,7 @@ export function LearningOverview({ dueFirst, create, configure }: {
           <Typography.Text type="secondary">Изучение терминов и интервальные повторения</Typography.Text></div>
       </div>
       <Flex gap={8} wrap>
-        <Button icon={<ClockCircleOutlined />} aria-label="Часовой пояс" title="Часовой пояс" onClick={configure} />
+        <Button icon={<ClockCircleOutlined />} aria-label="Настройки обучения" title="Настройки обучения" onClick={configure} />
         <Button icon={<BarChartOutlined />} onClick={() => setStatistics(true)} disabled={!items.length}>Статистика по всем наборам</Button>
         <Button type="primary" icon={<PlusOutlined />} onClick={create}>Новый набор</Button>
       </Flex>
