@@ -1,7 +1,8 @@
 :root { font-synthesis: none; text-rendering: optimizeLegibility; }
-body { margin: 0; min-width: 280px; }
+html { overflow-x: clip; overscroll-behavior: none; scrollbar-gutter: stable; }
+body { margin: 0; min-width: 0; overflow-x: clip; overscroll-behavior: none; }
 a { text-underline-offset: 3px; }
-.frame { min-height: 100dvh; }
+.frame { min-height: 100dvh; min-width: 0; overflow-x: clip; }
 .frame .sider { position: sticky; top: 0; height: 100dvh; background: #181827; }
 .sidebar-content { background: #181827; display: flex; flex-direction: column; height: 100%; overflow-y: auto; padding-block: 23px 17px; }
 .sidebar-content .ant-menu { border-inline-end: 0 !important; }
@@ -50,6 +51,7 @@ a { text-underline-offset: 3px; }
 .mobile-nav .mobile-quick { justify-self: center; width: 48px; height: 48px; }
 .mobile-quick .anticon { font-size: 24px; }
 @media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
   .frame .topbar { padding-inline: 12px; height: 55px; }
   .topbar-inner .ant-btn { min-height: 44px; min-width: 40px; }
   .content { padding: 22px 16px calc(90px + env(safe-area-inset-bottom)); }
